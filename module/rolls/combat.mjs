@@ -149,11 +149,20 @@ export async function performAttack(actor, spec, ctx = {}, { skipDialog = false,
     let attr = spec.attr === "none" ? null : resolveAttr(spec.attr, ctx);
     if (!attr && spec.attr !== "none") attr = melee ? DAMAGE_TYPES[type]?.melee : DAMAGE_TYPES[type]?.ranged;
     const kind = spec.unarmed ? "unarmed" : melee ? "melee" : "ranged";
-    let flat = (attr ? ctx.attr[attr] ?? 0 : 0) + (d.damageBonus ?? 0) + (d.damageBy?.[kind] ?? 0) + (spec.unarmed ? d.damageBy?.melee ?? 0 : 0)
-      + evaluate(spec.dmg ?? 0, ctx) + (spec.weapon?.dmg ?? 0) + nextDmg;
-    if (spec.natural) flat += d.damageBy?.natural ?? 0;
+    const kindLabel = { unarmed: "Desarmado", melee: "Corpo a corpo", ranged: "À distância" }[kind];
+    const parts = [
+      [attr ? game.i18n.localize(JLU.attributes[attr] ?? attr) : "", attr ? ctx.attr[attr] ?? 0 : 0],
+      ["Bônus de Dano", d.damageBonus ?? 0],
+      [`Bônus ${kindLabel.toLowerCase()}`, d.damageBy?.[kind] ?? 0],
+      ["Bônus corpo a corpo", spec.unarmed ? d.damageBy?.melee ?? 0 : 0],
+      ["Poder", evaluate(spec.dmg ?? 0, ctx)],
+      ["Arma", spec.weapon?.dmg ?? 0],
+      ["Próximo ataque", nextDmg],
+      ["Ataque natural", spec.natural ? d.damageBy?.natural ?? 0 : 0]
+    ].filter(([, v]) => Number(v));
+    const flat = parts.reduce((a, [, v]) => a + v, 0);
     const extraDice = [...(d.diceMods?.damage ?? []), ...(d.diceMods?.[`damage.${kind}`] ?? [])].map(m => substitute(m.expr, { ...ctx, g: m.g }));
-    dmgSpec = { count, die, flat, attr, extraDice, mult: Number(spec.diceMult) || 1 };
+    dmgSpec = { count, die, flat, parts, attr, extraDice, mult: Number(spec.diceMult) || 1 };
   }
   dmgSpec.fixed = spec.fixedDamage !== undefined ? evaluate(spec.fixedDamage, ctx) : null;
   dmgSpec.max = !!spec.maxDamage;
@@ -189,8 +198,8 @@ export async function performAttack(actor, spec, ctx = {}, { skipDialog = false,
 
 /** Rola o Dano conforme a especificação. */
 export async function rollDamage(spec, { pd = false, lethal = false } = {}) {
-  if (spec.none) return { damage: 0, formula: "—" };
-  if (spec.fixed !== null && spec.fixed !== undefined) return { damage: spec.fixed, formula: String(spec.fixed) };
+  if (spec.none) return { damage: 0, formula: "—", breakdown: "sem Dano" };
+  if (spec.fixed !== null && spec.fixed !== undefined) return { damage: spec.fixed, formula: String(spec.fixed), breakdown: `Dano fixo ${spec.fixed}` };
   const mult = (pd ? 2 : 1) * (lethal ? 2 : 1);
   let formula;
   if (spec.threat) formula = multiplyDice(spec.formula, mult);
@@ -202,7 +211,26 @@ export async function rollDamage(spec, { pd = false, lethal = false } = {}) {
   const roll = await new Roll(formula).evaluate({ maximize: !!spec.max });
   let damage = roll.total;
   if (spec.half) damage = Math.floor(damage / 2);
-  return { damage, formula, roll: roll.toJSON(), pd };
+  return { damage, formula, roll: roll.toJSON(), pd, breakdown: damageBreakdown(roll, spec, { pd, lethal, damage }) };
+}
+
+/** Texto do cálculo do Dano: "2d8 (5, 3) + Espírito 15 + Poder 5 = 28". */
+export function damageBreakdown(roll, spec, { pd = false, lethal = false, damage = roll.total } = {}) {
+  const diceText = d => `${d.formula} (${d.results.filter(r => r.active !== false && !r.discarded).map(r => r.result).join(", ")})`;
+  let out;
+  if (spec.threat || !spec.parts) {
+    // Fórmula livre (Ameaças): mostra cada termo da rolagem
+    out = roll.terms.map(t => (t.results ? diceText(t) : String(t.expression ?? t.formula ?? t.operator ?? t.number ?? ""))).join(" ").replace(/\s+/g, " ").trim();
+  } else {
+    out = roll.dice.map(diceText).join(" + ");
+    for (const [label, v] of spec.parts) out += v < 0 ? ` − ${label} ${-v}` : ` + ${label} ${v}`;
+  }
+  const notes = [];
+  if (pd) notes.push("Página Dupla: dados dobrados");
+  if (lethal) notes.push("Letal: dados dobrados");
+  if (spec.max) notes.push("dados no máximo");
+  if (spec.half) { out = `(${out}) ÷ 2`; }
+  return `${out} = ${damage}${notes.length ? ` <span class="dim">(${notes.join("; ")})</span>` : ""}`;
 }
 
 export function attackCard(f) {
@@ -220,11 +248,11 @@ export function attackCard(f) {
     if (hit && sts.length && !t.statusApplied) btns.push(`<button type="button" data-jlu-action="status" data-i="${i}">Aplicar ${sts.map(s => JLU.statuses[s]?.label ?? s).join(", ")}</button>`);
     return `<li class="target ${t.result}">
       <div class="line"><b>${t.name}</b> <span>Def ${t.def}</span> <span class="jlu-result ${t.result}">${RESULT_LABEL[t.result]}</span> ${react}</div>
-      ${hit ? `<div class="line dmg">Dano: <b>${t.damage}</b> <small>(${t.formula}${t.pd ? ", dados dobrados" : ""})</small>${t.applied ? ` <span class="tag">${t.appliedText ?? "aplicado"}</span>` : ""}</div>` : ""}
+      ${hit ? `<div class="line dmg">Dano: <b>${t.damage}</b> <small>${t.breakdown ?? `(${t.formula}${t.pd ? ", dados dobrados" : ""})`}</small>${t.applied ? ` <span class="tag">${t.appliedText ?? "aplicado"}</span>` : ""}</div>` : ""}
       <div class="buttons">${btns.join("")}</div>
     </li>`;
   }).join("");
-  const nt = f.noTargetDamage ? `<div class="line dmg">Dano: <b>${f.noTargetDamage.damage}</b> <small>(${f.noTargetDamage.formula})</small>
+  const nt = f.noTargetDamage ? `<div class="line dmg">Dano: <b>${f.noTargetDamage.damage}</b> <small>${f.noTargetDamage.breakdown ?? `(${f.noTargetDamage.formula})`}</small>
     <button type="button" data-jlu-action="applySelected">Aplicar aos tokens selecionados</button></div>` : "";
   return `<div class="jlu-card attack">
     <header><h3>${f.name}</h3><span class="tag">${JLU.attackModes[f.mode]?.split(" (")[0] ?? ""}</span>${f.advLabel ? `<span class="tag">${f.advLabel}</span>` : ""}${f.lethal ? `<span class="tag lethal">Letal</span>` : ""}</header>
