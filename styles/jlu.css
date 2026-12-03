@@ -213,3 +213,13 @@
 .jlu-card.villain header h3 { color: #b3202a; }
 .jlu-dialog .form-group { margin: 4px 0; }
 .jlu-dialog .desc { max-height: 200px; overflow-y: auto; font-size: 0.85em; border-top: 1px solid #ccc; margin-top: 6px; padding-top: 4px; }
+
+/* ---------- Rolagem das fichas: cabeçalho e abas fixos, conteúdo com barra de rolagem ---------- */
+.jlu.sheet .window-content { display: flex; flex-direction: column; overflow: hidden; }
+.jlu.sheet .window-content > * { flex: 0 0 auto; }
+.jlu.sheet .window-content > section.tab { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
+.jlu.sheet .window-content > .jlu-threat,
+.jlu.sheet .window-content > .jlu-catastrophe,
+.jlu.sheet .window-content > .jlu-item { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; overflow-y: auto; }
+.jlu.sheet .window-content > * > .body { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
+.jlu.sheet .window-content > section.tab:not(.active) { display: none; }

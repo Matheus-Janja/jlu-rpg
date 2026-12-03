@@ -173,4 +173,26 @@ test("Conhecimentos e Traços", () => {
   assert.equal(pax.traits, TRAITS[0].system.cost);
 });
 
+test("modificadores com chaves aninhadas (como o Foundry guarda)", () => {
+  const nest = o => {
+    const out = {};
+    for (const [k, v] of Object.entries(o)) { const parts = k.split("."); let c = out; parts.slice(0, -1).forEach(p => { c = c[p] ??= {}; }); c[parts.at(-1)] = v; }
+    return out;
+  };
+  const flat = [O("kryptoniano"), P("superforca", 3), P("resistencia-aprimorada", 3)];
+  const nested = structuredClone(flat);
+  for (const it of nested) {
+    if (it.system.auto?.mods) it.system.auto.mods = nest(it.system.auto.mods);
+    for (const ab of it.system.abilities ?? []) if (ab.auto?.mods) ab.auto.mods = nest(ab.auto.mods);
+  }
+  const attrs = { potencia: 6, precisao: 3, agilidade: 3, resistencia: 6, espirito: 3, mente: 3 };
+  const a = deriveHero(profile("A", attrs, flat));
+  const b = deriveHero(profile("A", attrs, nested, { bonuses: { attr: { mente: 2 } } }));
+  assert.ok(a.attributes.potencia > 6, "Kryptoniano/Superforça somam Potência");
+  assert.equal(b.attributes.potencia, a.attributes.potencia);
+  assert.equal(b.attributes.resistencia, a.attributes.resistencia);
+  assert.equal(b.attributes.mente, 5);
+  assert.equal(b.determinationMax, a.determinationMax);
+});
+
 console.log(`\n${n} testes passaram.`);

@@ -44,7 +44,7 @@ const LEGACY_GEAR_TEXT = {
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const SRC = path.join(ROOT, "packs-src");
 const OUT = path.join(ROOT, "packs");
-const stats = { coreVersion: "14.371", systemId: "jlu-rpg", systemVersion: "0.2.0" };
+const stats = { coreVersion: "14.371", systemId: "jlu-rpg", systemVersion: "0.2.1" };
 
 const ALNUM = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
 export function makeId(seed) {

@@ -13,6 +13,20 @@ export const GROUPS = {
 };
 const GROUP_CATEGORY = { "@artifact": "artefato", "@tech": "tecnologia", "@super": "super" };
 
+/**
+ * Entradas { alvo: expr } achatadas. O Foundry expande chaves com ponto ("attr.potencia")
+ * em objetos aninhados ({ attr: { potencia } }) ao guardar os dados; aqui voltam a ser "attr.potencia".
+ */
+export function modEntries(mods, prefix = "") {
+  const out = [];
+  for (const [k, v] of Object.entries(mods ?? {})) {
+    const key = prefix ? `${prefix}.${k}` : k;
+    if (v && typeof v === "object" && !Array.isArray(v)) out.push(...modEntries(v, key));
+    else out.push([key, v]);
+  }
+  return out;
+}
+
 /** O poder faz parte do Kit da Origem? */
 export function inKit(origin, power) {
   if (!origin) return true;
@@ -39,7 +53,7 @@ export function abilityActive(power, ab) {
 export function collectMods(profile) {
   const out = [];
   const t = TIERS[profile.tier]?.n ?? 1;
-  const push = (mods, source, g = 0) => { for (const [target, expr] of Object.entries(mods ?? {})) out.push({ target, expr, g, t, source }); };
+  const push = (mods, source, g = 0) => { for (const [target, expr] of modEntries(mods)) out.push({ target, expr, g, t, source }); };
   for (const it of profile.items) {
     const s = it.system;
     if (it.type === "origin") {
@@ -103,7 +117,7 @@ export function deriveHero(profile) {
   const tier = TIERS[profile.tier] ?? TIERS.D;
   const t = tier.n;
   const mods = collectMods(profile);
-  const bonus = profile.bonuses ?? {};
+  const bonus = Object.fromEntries(modEntries(profile.bonuses));
   // 1ª passada: atributos (modificadores que não dependem de atributos)
   const { sums: s1 } = sumMods(mods.filter(m => m.target.startsWith("attr.")), { t });
   const fixed = setAttrs(profile, t);

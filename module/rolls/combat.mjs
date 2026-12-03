@@ -3,7 +3,7 @@
  */
 import { JLU, SYSTEM_ID } from "../config.mjs";
 import { DAMAGE_TYPES, stepDie, TENSIONS, TENSION_LEVELS } from "../rules/tiers.mjs";
-import { classify, multiAttackPenalty } from "../rules/calc.mjs";
+import { classify, multiAttackPenalty, modEntries } from "../rules/calc.mjs";
 import { evaluate, substitute, resolveAttr } from "../rules/formula.mjs";
 import { d20Formula, naturalOf, autoDisadvantage, RESULT_LABEL, opposedRoll, sceneState } from "./dice.mjs";
 
@@ -124,7 +124,7 @@ export async function performAttack(actor, spec, ctx = {}, { skipDialog = false,
     atkFormula = `${d20.formula} + @attr + @tier + @kind + @spec`;
     const diceMods = [...(d.diceMods?.attack ?? []), ...(d.diceMods?.[`attack.${kind}`] ?? [])];
     for (const m of diceMods) atkFormula += ` + ${substitute(m.expr, { ...ctx, g: m.g })}`;
-    for (const b of sys.buffs ?? []) for (const [k, v] of Object.entries(b.mods ?? {})) if ((k === "attack" || k === `attack.${kind}`) && /d/.test(String(v))) atkFormula += ` + ${substitute(v, { ...ctx, g: b.g })}`;
+    for (const b of sys.buffs ?? []) for (const [k, v] of modEntries(b.mods)) if ((k === "attack" || k === `attack.${kind}`) && /d/.test(String(v))) atkFormula += ` + ${substitute(v, { ...ctx, g: b.g })}`;
     parts.push(`${game.i18n.localize(JLU.attributes[atkAttr])} ${data.attr}`, `Tier ${data.tier}`);
   }
   data.extra = d20.extra + opts.bonus + nextAtk + (opts.usePenalty ? penalty : 0);

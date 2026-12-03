@@ -1,6 +1,6 @@
 import { JLU, SYSTEM_ID } from "../config.mjs";
 import { ATTRIBUTES, TIERS, ARCHETYPE_ABILITIES } from "../rules/tiers.mjs";
-import { abilityActive, inKit, powerCost, powerGradeCap } from "../rules/calc.mjs";
+import { abilityActive, inKit, powerCost, powerGradeCap, modEntries } from "../rules/calc.mjs";
 import { heroProfile } from "../data/models.mjs";
 import { rollTest } from "../rolls/dice.mjs";
 import { unarmedAttack, weaponAttack } from "../rolls/combat.mjs";
@@ -110,7 +110,7 @@ export class HeroSheet extends HandlebarsApplicationMixin(foundry.applications.s
       conditions: sys.conditionTrack.map((c, i) => ({ i, label: JLU.conditionLabels[c], kind: c, checked: i < sys.conditions })),
       statuses: Object.entries(JLU.statuses).filter(([k]) => !["ko", "dead"].includes(k)).map(([id, s]) => ({ id, ...s, active: actor.statuses.has(id) })),
       detPct: Math.round(100 * sys.determination.value / Math.max(1, sys.determination.max)),
-      buffs: (sys.buffs ?? []).map(b => ({ ...b, durLabel: { turn: "Turno", round: "Rodada", scene: "Cena" }[b.dur] ?? "", summary: [b.note, b.nextAttack ? "próximo ataque" : "", ...Object.entries(b.mods ?? {}).map(([k, v]) => `${k} ${v}`)].filter(Boolean).join(", ") })),
+      buffs: (sys.buffs ?? []).map(b => ({ ...b, durLabel: { turn: "Turno", round: "Rodada", scene: "Cena" }[b.dur] ?? "", summary: [b.note, b.nextAttack ? "próximo ataque" : "", ...modEntries(b.mods).map(([k, v]) => `${k} ${v}`)].filter(Boolean).join(", ") })),
       identityOptions: { publica: "Identidade Pública", secreta: "Identidade Secreta" },
       attackSummary: { atk: d.attackBonus + sys.attributes.precisao.total, die: d.damageDie, unarmedDie: d.unarmedDie }
     });
