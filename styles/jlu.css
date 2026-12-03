@@ -226,3 +226,5 @@
 .jlu-dialog.construct .construct-list { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 10px; margin: 4px 0 8px; }
 .jlu-dialog.construct .construct-trait { display: block; line-height: 1.2; }
 .jlu-dialog.construct .construct-trait input:disabled + b { opacity: .5; }
+.jlu-card .breakdown { color: #555; margin-top: -2px; }
+.jlu-card .breakdown .dim { color: #999; }

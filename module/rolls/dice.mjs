@@ -20,6 +20,23 @@ export function d20Formula(adv = 0, dis = 0, { fixed20 = false } = {}) {
   return { formula: "1d20", extra: 0, label: "" };
 }
 
+/**
+ * Texto do cálculo de uma rolagem de d20 (Ataque ou Teste): "d20 7 + Precisão 12 + Tier 4 + 1d4 3".
+ * parts: [[rótulo, valor]] (valores 0 são omitidos); dados extras (buffs) vêm dos termos da rolagem.
+ */
+export function rollBreakdown(roll, natural, mode, parts) {
+  const sign = (v, text) => (v < 0 ? ` − ${text.replace(/^-/, "")}` : ` + ${text}`);
+  const dice = roll.dice ?? [];
+  const first = dice[0];
+  let out;
+  if (mode === "total") out = "d20 20 (Ataque Total)";
+  else if (first && first.results.length > 1) out = `d20 ${natural} <span class="dim">(${first.results.map(r => r.result).join(", ")})</span>`;
+  else out = `d20 ${natural}`;
+  for (const [label, v] of parts) if (Number(v)) out += sign(v, `${label} ${Math.abs(v)}`);
+  for (const d of dice.slice(mode === "total" ? 0 : 1)) out += sign(d.total, `${d.formula} (${d.total})`);
+  return out;
+}
+
 /** Natural do d20 mantido. */
 export function naturalOf(roll) {
   const d = roll.dice?.[0];
@@ -92,20 +109,22 @@ export async function rollTest(actor, { attr, tension, adv = 0, dis = 0, bonus =
   const natural = naturalOf(roll);
   const result = tension ? classify(roll.total, natural, tension) : null;
   const name = label ?? `Teste de ${game.i18n.localize(JLU.attributes[attr] ?? attr)}`;
-  const content = testCard({ name, roll, natural, tension, result, advLabel: d.label, flavor, actor });
+  const breakdown = rollBreakdown(roll, natural, "", [[game.i18n.localize(JLU.attributes[attr] ?? attr), value], ["Bônus de Teste", testMod], [d.extra > 0 ? "Vantagens extras" : "Desvantagens extras", d.extra], ["Bônus", bonus]]);
+  const content = testCard({ name, roll, natural, tension, result, advLabel: d.label, flavor, actor, breakdown });
   return ChatMessage.create({
     speaker: ChatMessage.getSpeaker({ actor }), content, rolls: [roll],
-    flags: { [SYSTEM_ID]: { kind: "test", actorUuid: actor.uuid, total: roll.total, natural, tension, result } }
+    flags: { [SYSTEM_ID]: { kind: "test", actorUuid: actor.uuid, total: roll.total, natural, tension, result, breakdown } }
   });
 }
 
-export function testCard({ name, roll, natural, tension, result, advLabel = "", flavor = "", quase = 0 }) {
+export function testCard({ name, roll, natural, tension, result, advLabel = "", flavor = "", quase = 0, breakdown = "" }) {
   const res = result ? `<div class="jlu-result ${result}">${RESULT_LABEL[result]}${quase ? ` <small>(Quase! −${quase} Det.)</small>` : ""}</div>` : "";
   const canQuase = result === "fracasso" || result === "corte";
   return `<div class="jlu-card test">
     <header><h3>${name}</h3>${advLabel ? `<span class="tag">${advLabel}</span>` : ""}</header>
     ${flavor ? `<p class="flavor">${flavor}</p>` : ""}
-    <div class="jlu-total">${roll.total}${tension ? ` <small>vs Tensão ${tension}</small>` : ""} <small class="nat">(d20: ${natural})</small></div>
+    <div class="jlu-total">${roll.total}${tension ? ` <small>vs Tensão ${tension}</small>` : ""}${breakdown ? "" : ` <small class="nat">(d20: ${natural})</small>`}</div>
+    ${breakdown ? `<div class="line breakdown"><small>${breakdown} = ${roll.total}</small></div>` : ""}
     ${res}
     ${canQuase && !quase ? `<button type="button" data-jlu-action="quase">Quase! (gastar Determinação)</button>` : ""}
   </div>`;
@@ -126,7 +145,7 @@ export async function applyQuase(message) {
   await actor.update({ "system.determination.value": det - need });
   const roll = message.rolls[0];
   const name = message.content.match(/<h3>(.*?)<\/h3>/)?.[1] ?? "Teste";
-  const content = testCard({ name, roll, natural: fl.natural, tension: fl.tension, result: newResult, quase: need });
+  const content = testCard({ name, roll, natural: fl.natural, tension: fl.tension, result: newResult, quase: need, breakdown: fl.breakdown ?? "" });
   const data = { content, [`flags.${SYSTEM_ID}.result`]: newResult, [`flags.${SYSTEM_ID}.quase`]: need };
   if (message.isOwner) return message.update(data);
   return game.socket.emit(`system.${SYSTEM_ID}`, { op: "updateMessage", id: message.id, data });

@@ -5,7 +5,7 @@ import { JLU, SYSTEM_ID } from "../config.mjs";
 import { DAMAGE_TYPES, stepDie, TENSIONS, TENSION_LEVELS } from "../rules/tiers.mjs";
 import { classify, multiAttackPenalty, modEntries } from "../rules/calc.mjs";
 import { evaluate, substitute, resolveAttr } from "../rules/formula.mjs";
-import { d20Formula, naturalOf, autoDisadvantage, RESULT_LABEL, opposedRoll, sceneState } from "./dice.mjs";
+import { d20Formula, rollBreakdown, naturalOf, autoDisadvantage, RESULT_LABEL, opposedRoll, sceneState } from "./dice.mjs";
 
 const { DialogV2 } = foundry.applications.api;
 
@@ -114,6 +114,7 @@ export async function performAttack(actor, spec, ctx = {}, { skipDialog = false,
   if (spec.formula !== undefined) { // Ameaça: bônus total já calculado
     data.b = Number(spec.bonus) || 0;
     atkFormula = `${d20.formula} + @b`;
+    parts.push(["Bônus", data.b]);
   } else {
     const atkAttr = (spec.atkAttr ? resolveAttr(spec.atkAttr, ctx) : null) ?? (spec.atkAttr ? "espirito" : "precisao");
     data.attr = ctx.attr[atkAttr] ?? 0;
@@ -125,12 +126,15 @@ export async function performAttack(actor, spec, ctx = {}, { skipDialog = false,
     const diceMods = [...(d.diceMods?.attack ?? []), ...(d.diceMods?.[`attack.${kind}`] ?? [])];
     for (const m of diceMods) atkFormula += ` + ${substitute(m.expr, { ...ctx, g: m.g })}`;
     for (const b of sys.buffs ?? []) for (const [k, v] of modEntries(b.mods)) if ((k === "attack" || k === `attack.${kind}`) && /d/.test(String(v))) atkFormula += ` + ${substitute(v, { ...ctx, g: b.g })}`;
-    parts.push(`${game.i18n.localize(JLU.attributes[atkAttr])} ${data.attr}`, `Tier ${data.tier}`);
+    parts.push([game.i18n.localize(JLU.attributes[atkAttr]), data.attr], ["Tier", data.tier],
+      [{ unarmed: "Desarmado", melee: "Corpo a corpo", ranged: "À distância" }[kind], data.kind], [spec.weapon ? "Arma/Poder" : "Poder", data.spec]);
   }
   data.extra = d20.extra + opts.bonus + nextAtk + (opts.usePenalty ? penalty : 0);
   atkFormula += " + @extra";
   const atkRoll = await new Roll(atkFormula, data).evaluate();
   const natural = opts.mode === "total" ? 20 : naturalOf(atkRoll);
+  parts.push([d20.extra > 0 ? "Vantagens extras" : "Desvantagens extras", d20.extra], ["Bônus", opts.bonus], ["Próximo ataque", nextAtk], ["Ataques Múltiplos", opts.usePenalty ? penalty : 0]);
+  const atkBreakdown = rollBreakdown(atkRoll, natural, opts.mode, parts);
 
   // ---- Dano (especificação; rolado por alvo)
   const type = spec.type ?? "fisico";
@@ -173,7 +177,7 @@ export async function performAttack(actor, spec, ctx = {}, { skipDialog = false,
     kind: "attack", actorUuid: actor.uuid, name: spec.name, total: atkRoll.total, natural, mode: opts.mode, lethal: opts.lethal,
     type, ranged: !melee, ignoreRD: spec.ignoreRD === true ? true : evaluate(spec.ignoreRD ?? 0, ctx),
     status: spec.status ?? [], onCritStatus: spec.onCritStatus ?? [], dmgSpec, targets: tlist, noTargetDamage,
-    advLabel: d20.label, penalty: opts.usePenalty ? penalty : 0, note: spec.note ?? ""
+    advLabel: d20.label, penalty: opts.usePenalty ? penalty : 0, note: spec.note ?? "", atkBreakdown
   };
   const rolls = [atkRoll, ...tlist.filter(t => t.roll).map(t => Roll.fromData(t.roll))];
   if (noTargetDamage?.roll) rolls.push(Roll.fromData(noTargetDamage.roll));
@@ -224,7 +228,8 @@ export function attackCard(f) {
     <button type="button" data-jlu-action="applySelected">Aplicar aos tokens selecionados</button></div>` : "";
   return `<div class="jlu-card attack">
     <header><h3>${f.name}</h3><span class="tag">${JLU.attackModes[f.mode]?.split(" (")[0] ?? ""}</span>${f.advLabel ? `<span class="tag">${f.advLabel}</span>` : ""}${f.lethal ? `<span class="tag lethal">Letal</span>` : ""}</header>
-    <div class="jlu-total">${f.total} <small class="nat">(d20: ${f.natural}${f.penalty ? `, Ataques Múltiplos ${f.penalty}` : ""})</small></div>
+    <div class="jlu-total">${f.total}</div>
+    <div class="line breakdown"><small>${f.atkBreakdown ? `${f.atkBreakdown} = ${f.total}` : `d20: ${f.natural}${f.penalty ? `, Ataques Múltiplos ${f.penalty}` : ""}`}</small></div>
     <div class="line"><small>${JLU.damageTypes[f.type] ?? f.type}${f.ignoreRD ? `, ignora RD ${f.ignoreRD === true ? "total" : f.ignoreRD}` : ""}</small></div>
     ${f.note ? `<p class="flavor">${f.note}</p>` : ""}
     ${rows ? `<ul class="targets">${rows}</ul>` : nt || "<p><em>Sem alvos.</em></p>"}

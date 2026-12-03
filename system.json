@@ -2,7 +2,7 @@
   "id": "jlu-rpg",
   "title": "Justice League Unlimited RPG",
   "description": "Sistema não oficial para o Justice League Unlimited RPG. Ficha automatizada com Tiers, PAX, Determinação, Condições e Status; criação guiada de heróis (Capítulo 4); ataques e Dano automatizados por Poderes, Atributos e armas; Testes contra Tensão com Página Dupla, Corte Editorial e Quase!; Pontos de Roteiro, Reviravoltas e o Dado de Crise; Painel do Editor com Relógios do Juízo Final e Integridade; e compêndios com Origens, Arquétipos, Poderes, Conhecimentos, Traços, Equipamentos, Ameaças e Vilões do Livro Básico.",
-  "version": "0.2.3",
+  "version": "0.2.4",
   "compatibility": { "minimum": "13", "verified": "14.371" },
   "authors": [{ "name": "Matheus-Janja" }],
   "esmodules": ["module/jlu.mjs"],
@@ -46,7 +46,7 @@
   ],
   "url": "https://github.com/Matheus-Janja/jlu-rpg",
   "manifest": "https://github.com/Matheus-Janja/jlu-rpg/releases/latest/download/system.json",
-  "download": "https://github.com/Matheus-Janja/jlu-rpg/releases/download/v0.2.3/jlu-rpg.zip",
+  "download": "https://github.com/Matheus-Janja/jlu-rpg/releases/download/v0.2.4/jlu-rpg.zip",
   "license": "LICENSE",
   "readme": "README.md"
 }
