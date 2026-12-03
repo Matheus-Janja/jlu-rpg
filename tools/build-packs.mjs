@@ -28,11 +28,23 @@ import { THREATS, CATASTROPHES } from "./data/threats.mjs";
 import { CRISIS_TABLE } from "./data/crisis.mjs";
 import macros from "./data/macros.mjs";
 import rules from "./data/rules.mjs";
+import LEGACY from "./data/legacy.mjs";
+import { collectMods, sumMods, deriveHero, paxBreakdown } from "../module/rules/calc.mjs";
+
+/** Textos dos itens próprios dos Personagens Legado (resumos escritos para este sistema). */
+const LEGACY_POWER_TEXT = {
+  "Mega-Bastão": "Bastão de guerra de Apokolips: arma corpo a corpo devastadora (use Potência no Dano) que também pode abrir Tubos de Explosão para viagens rápidas."
+};
+const LEGACY_GEAR_TEXT = {
+  "Cinto de Utilidades": "Compartimentos com dispositivos para quase toda situação (arpéu, gás, explosivos, rastreadores…). Combine com o Editor o que há no cinto.",
+  "Asas de Metal Enésimo": "Asas que permitem voar e anulam a gravidade (origem do Voo do personagem).",
+  "Capacete do Onda Aérea": "Capacete que converte o portador em energia de rádio; é a fonte dos Poderes listados. Sem ele, os Poderes ficam indisponíveis."
+};
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const SRC = path.join(ROOT, "packs-src");
 const OUT = path.join(ROOT, "packs");
-const stats = { coreVersion: "14.371", systemId: "jlu-rpg", systemVersion: "0.1.0" };
+const stats = { coreVersion: "14.371", systemId: "jlu-rpg", systemVersion: "0.2.0" };
 
 const ALNUM = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
 export function makeId(seed) {
@@ -153,6 +165,178 @@ packs.conhecimentos = knowledges.map(d => itemDoc("conhecimentos", d));
     });
   }
   packs.ameacas = [...Object.values(folders), ...docs];
+}
+
+// Personagens Legado (Heróis prontos com itens embutidos clonados dos compêndios)
+{
+  const tierOf = { S: 0, A: 1, B: 2, C: 3, D: 4 };
+  const folders = Object.fromEntries(["S", "A", "B", "C", "D"].map(t => [t, { ...folderDoc("legado", `Tier ${t}`, "Actor", tierOf[t]), sorting: "a" }]));
+  const PACK_OF = { power: "poderes", origin: "origens", archetype: "arquetipos", knowledge: "conhecimentos", trait: "tracos", equipment: "equipamentos" };
+  const index = {};
+  for (const pack of Object.values(PACK_OF)) for (const d of packs[pack]) {
+    if (!d._key.startsWith("!items!")) continue;
+    (index[d.type] ??= {})[slug(d.name)] = { doc: d, pack };
+    if (d.system.key) index[d.type][d.system.key] ??= { doc: d, pack };
+  }
+  const warn = [];
+  const list = s => (s ?? "").split(";").map(x => x.trim()).filter(Boolean);
+  /** "Nome (escolha)" → { custom, name, sel, hit } procurando no índice do tipo. */
+  const resolve = (type, raw) => {
+    const custom = raw.startsWith("*");
+    const str = custom ? raw.slice(1).trim() : raw;
+    if (!custom && index[type]?.[slug(str)]) return { name: str, sel: "", hit: index[type][slug(str)] };
+    const m = str.match(/^(.*?)\s*\(([^()]*)\)$/);
+    const name = m ? m[1].trim() : str, sel = m ? m[2].trim() : "";
+    if (custom) return { custom, name, sel };
+    const hit = index[type]?.[slug(name)];
+    if (!hit) warn.push(`${type} não encontrado: ${raw}`);
+    return { custom: !hit, name, sel, hit };
+  };
+  const ATTR_ORDER = ["agilidade", "potencia", "mente", "precisao", "resistencia", "espirito"];
+  const imgHero = "icons/svg/mystery-man.svg";
+  const docs = [];
+
+  for (const h of LEGACY) {
+    const actorId = makeId(`legado:hero:${h.alias}`);
+    const items = [];
+    const add = (src, pack, patch = {}) => {
+      const it = structuredClone(src);
+      const id = makeId(`legado:${h.alias}:${items.length}:${src.name}`);
+      Object.assign(it, { _id: id, _key: `!actors.items!${actorId}.${id}`, folder: null, sort: items.length * 100 });
+      it._stats = pack ? { ...stats, compendiumSource: `Compendium.jlu-rpg.${pack}.Item.${src._id}` } : stats;
+      Object.assign(it.system, patch);
+      items.push(it);
+      return it;
+    };
+    const custom = (type, name, system) => itemDoc("legado", { name, type, system: { key: slug(name), source: "Modo Legado", ...system } });
+    const notes = [];
+
+    // Origem e Arquétipo
+    const origin = add(index.origin[h.origin].doc, "origens");
+    const arch = add(index.archetype[h.archetype].doc, "arquetipos");
+    const need = { D: 2, C: 2, B: 3, A: 3, S: 4 }[h.tier];
+    arch.system.selected = arch.system.abilities.slice(0, need).map(a => a.key);
+    if (h.origin === "amazona") origin.system.selections = { treino: "armas-brancas" };
+
+    // Poderes
+    const powerItems = [];
+    for (const raw of list(h.powers)) {
+      const m = raw.match(/^(\*?)(.+?)\s+G(\d)\s*(?:\(([^)]*)\))?\s*(?:\[(.*)\])?$/);
+      if (!m) { warn.push(`${h.alias}: poder ilegível: ${raw}`); continue; }
+      const [, star, name, g, techs, note] = m;
+      let it;
+      const hit = !star && index.power[slug(name)];
+      if (hit) it = add(hit.doc, hit.pack, { grade: Number(g), freeGrades: 0, selected: [], extraTechniques: 0 });
+      else {
+        if (!star) warn.push(`${h.alias}: poder não encontrado: ${name}`);
+        it = add(custom("power", name, {
+          category: "artefato", costPerGrade: 4, techniques: false, abilities: [], grade: Number(g),
+          description: `<p>${LEGACY_POWER_TEXT[name] ?? "Poder próprio deste Legado, sem automação: o Editor aplica os efeitos de acordo com o Grau."}</p>`
+        }), null);
+      }
+      if (note) { it.system.notes = note; notes.push(`<b>${name} G${g}</b>: ${note}`); }
+      for (const tn of (techs ?? "").split(",").map(x => x.trim()).filter(Boolean)) {
+        const ab = (it.system.abilities ?? []).find(a => (a.technique || a.auto?.upgrade) && slug(a.name) === slug(tn));
+        if (ab) it.system.selected.push(ab.id);
+        else warn.push(`${h.alias}: técnica/melhoria não encontrada em ${name}: ${tn}`);
+      }
+      powerItems.push(it);
+    }
+    for (const tn of list(h.extra)) {
+      const target = powerItems.find(p => p.system.techniques && p.system.abilities.some(a => a.technique && slug(a.name) === slug(tn)));
+      if (!target) { warn.push(`${h.alias}: Treinamento Adicional sem Treinamento: ${tn}`); continue; }
+      target.system.selected.push(target.system.abilities.find(a => slug(a.name) === slug(tn)).id);
+      target.system.extraTechniques += 1;
+    }
+    // Poderes e Traços concedidos pela Origem
+    for (const gr of origin.system.auto?.grants ?? []) {
+      const have = powerItems.find(p => p.system.key === gr.power);
+      if (have) have.system.freeGrades = Math.min(gr.grade, have.system.grade);
+      else add(index.power[gr.power].doc, "poderes", { grade: gr.grade, freeGrades: gr.grade, granted: true, grantedBy: origin.name, selected: [] });
+    }
+
+    // Traços
+    const traitKeys = new Set();
+    for (const raw of list(h.traits)) {
+      const r = resolve("trait", raw);
+      const it = r.custom ? add(custom("trait", r.name, { tier: "simples", cost: 0, free: true, description: "<p>Traço próprio deste Legado.</p>" }), null) : add(r.hit.doc, r.hit.pack);
+      it.system.selection = r.sel;
+      traitKeys.add(it.system.key);
+    }
+    for (const k of origin.system.auto?.grantTraits ?? []) if (!traitKeys.has(k)) add(index.trait[k].doc, "tracos", { free: true, grantedBy: origin.name });
+    for (const [name, text] of h.specials ?? []) add(custom("trait", name, { tier: "simples", cost: 0, free: true, description: `<p><b>Habilidade Especial.</b> ${text}</p>` }), null);
+
+    // Limitações (a do Arquétipo já vem com ele)
+    for (const raw of list(h.limitations)) {
+      const r = raw.startsWith("*") ? resolve("trait", raw) : (() => {
+        const m = raw.match(/^(.*?)\s*\(([^()]*)\)$/);
+        const name = m ? m[1].trim() : raw;
+        if (slug(name) === slug(arch.system.limitation?.name ?? "")) return { archetype: true, sel: m ? m[2].trim() : "" };
+        return resolve("trait", raw);
+      })();
+      if (r.archetype) {
+        const ch = arch.system.choices?.[0];
+        if (r.sel && ch) arch.system.selections = { [ch.key]: r.sel };
+        continue;
+      }
+      const it = r.custom
+        ? add(custom("trait", r.name, { tier: "limitacao", cost: 0, free: true, description: "<p>Limitação própria deste Legado: o Editor aplica seus efeitos na narrativa.</p>" }), null)
+        : add(r.hit.doc, r.hit.pack);
+      it.system.selection = r.sel;
+    }
+
+    // Conhecimentos e Equipamento
+    for (const raw of list(h.knowledges)) {
+      const r = resolve("knowledge", raw);
+      if (r.custom) continue;
+      add(r.hit.doc, r.hit.pack, { specialtyText: r.sel });
+    }
+    for (const raw of list(h.equipment)) {
+      const r = resolve("equipment", raw);
+      const it = r.custom
+        ? add(custom("equipment", r.name, { kind: "gadget", cost: 0, free: true, equipped: true, quantity: 1, description: `<p>${LEGACY_GEAR_TEXT[r.name] ?? "Equipamento próprio deste Legado."}</p>` }), null)
+        : add(r.hit.doc, r.hit.pack);
+      if (r.sel) it.system.label = r.sel;
+      it.system.equipped = true;
+    }
+
+    // Atributos: o livro dá o valor final; desconta os bônus passivos (Origem, Poderes, Armaduras…)
+    const profile = { tier: h.tier, attributes: {}, paxBonus: 0, detBought: 0, bonuses: {}, buffs: [], selections: {}, items: items.map(i => ({ name: i.name, type: i.type, system: i.system })) };
+    const t = { D: 1, C: 2, B: 3, A: 4, S: 5 }[h.tier];
+    const { sums } = sumMods(collectMods(profile).filter(m => m.target.startsWith("attr.")), { t });
+    ATTR_ORDER.forEach((k, i) => { profile.attributes[k] = h.attrs[i] - (sums[`attr.${k}`] ?? 0); });
+    const d0 = deriveHero(profile);
+    profile.detBought = Math.max(0, h.book.det - d0.determinationMax);
+    const derived = deriveHero(profile);
+    const pax = paxBreakdown(profile);
+    profile.paxBonus = Math.max(0, pax.spent - pax.available);
+    const base = items.find(i => i.type === "trait" && i.system.key === "base-de-operacoes")?.system.selection ?? "";
+
+    const b = h.book;
+    const biography = [
+      `<p>${h.concept}</p>`,
+      `<h3>Referência do livro</h3><p>Determinação ${b.det} · Defesa ${b.def} · RD ${b.rd} · Iniciativa ${b.init} · Ataque ${b.atk} · Dano ${b.dmg}</p>`,
+      notes.length ? `<h3>Observações dos Poderes</h3><ul>${notes.map(n => `<li>${n}</li>`).join("")}</ul>` : "",
+      `<p><i>Personagem Legado: não segue o limite de PAX da criação. Habilidades de Arquétipo e Técnicas podem ser trocadas pelo jogador conforme o estilo desejado.</i></p>`
+    ].join("");
+
+    docs.push({
+      _id: actorId, _key: `!actors!${actorId}`, name: h.alias, type: "hero", img: imgHero,
+      system: {
+        tier: h.tier, attributes: Object.fromEntries(ATTR_ORDER.map(k => [k, { value: profile.attributes[k] }])),
+        determination: { value: derived.determinationMax, temp: 0 }, detBought: profile.detBought, paxBonus: profile.paxBonus,
+        conditions: 0, plotPoints: 0, bonuses: {}, buffs: [], selections: {}, identity: h.identity ?? "secreta",
+        details: { alias: h.alias, realName: h.realName, concept: h.concept, motivation: "", base, biography },
+        combat: { attacks: 0, reactionUsed: false, turnKey: "" }, chargen: { complete: true, step: 0 }
+      },
+      items, effects: [], folder: folders[h.tier]._id, sort: 0, flags: { "jlu-rpg": { legacy: true } }, ownership: { default: 0 }, _stats: stats,
+      prototypeToken: { name: h.alias, actorLink: true, disposition: 1, displayBars: 40, bar1: { attribute: "determination" }, texture: { src: imgHero } }
+    });
+    const diff = [["Det", derived.determinationMax, b.det], ["Def", derived.defense, b.def], ["Ini", derived.initiative, parseInt(b.init)]].filter(([, a, e]) => a !== e);
+    if (diff.length) warn.push(`${h.alias}: derivado ≠ livro → ${diff.map(([n, a, e]) => `${n} ${a}/${e}`).join(", ")}`);
+  }
+  packs.legado = [...Object.values(folders).filter(f => docs.some(d => d.folder === f._id)), ...docs];
+  if (warn.length) console.log(`legado — avisos:\n  ${warn.join("\n  ")}`);
 }
 
 // Tabela do Dado de Crise

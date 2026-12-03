@@ -68,6 +68,7 @@ O Painel abre pelo botão de jornal nos controles de token. Nele ficam:
 - **15 Origens** e **15 Arquétipos**.
 - **19 Conhecimentos**, **36 Traços** e **22 Limitações**.
 - **Equipamentos:** armas, materiais especiais, armaduras e apetrechos.
+- **Personagens Legado** (Capítulo 7): 43 Heróis prontos — Superman, Batman, Mulher-Maravilha, Lanternas Verdes e outros — com Poderes, Técnicas, Traços, Conhecimentos e Limitações já vinculados aos compêndios.
 - **Ameaças, Vilões e Catástrofes**, todos com ataques prontos.
 - A tabela do **Dado de Crise**, Regras Rápidas e as Macros.
 

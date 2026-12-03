@@ -2,7 +2,7 @@
   "id": "jlu-rpg",
   "title": "Justice League Unlimited RPG",
   "description": "Sistema não oficial para o Justice League Unlimited RPG. Ficha automatizada com Tiers, PAX, Determinação, Condições e Status; criação guiada de heróis (Capítulo 4); ataques e Dano automatizados por Poderes, Atributos e armas; Testes contra Tensão com Página Dupla, Corte Editorial e Quase!; Pontos de Roteiro, Reviravoltas e o Dado de Crise; Painel do Editor com Relógios do Juízo Final e Integridade; e compêndios com Origens, Arquétipos, Poderes, Conhecimentos, Traços, Equipamentos, Ameaças e Vilões do Livro Básico.",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "compatibility": { "minimum": "13", "verified": "14.371" },
   "authors": [{ "name": "Matheus-Janja" }],
   "esmodules": ["module/jlu.mjs"],
@@ -34,6 +34,7 @@
     { "name": "conhecimentos", "label": "Conhecimentos", "path": "packs/conhecimentos", "type": "Item", "system": "jlu-rpg", "ownership": { "PLAYER": "OBSERVER", "ASSISTANT": "OWNER" } },
     { "name": "tracos", "label": "Traços e Limitações", "path": "packs/tracos", "type": "Item", "system": "jlu-rpg", "ownership": { "PLAYER": "OBSERVER", "ASSISTANT": "OWNER" } },
     { "name": "equipamentos", "label": "Equipamentos", "path": "packs/equipamentos", "type": "Item", "system": "jlu-rpg", "ownership": { "PLAYER": "OBSERVER", "ASSISTANT": "OWNER" } },
+    { "name": "legado", "label": "Personagens Legado", "path": "packs/legado", "type": "Actor", "system": "jlu-rpg", "ownership": { "PLAYER": "OBSERVER", "ASSISTANT": "OWNER" } },
     { "name": "ameacas", "label": "Ameaças, Vilões e Catástrofes", "path": "packs/ameacas", "type": "Actor", "system": "jlu-rpg", "ownership": { "PLAYER": "NONE", "ASSISTANT": "OWNER" } },
     { "name": "tabelas", "label": "Tabelas", "path": "packs/tabelas", "type": "RollTable", "system": "jlu-rpg", "ownership": { "PLAYER": "OBSERVER", "ASSISTANT": "OWNER" } },
     { "name": "regras", "label": "Regras Rápidas", "path": "packs/regras", "type": "JournalEntry", "system": "jlu-rpg", "ownership": { "PLAYER": "OBSERVER", "ASSISTANT": "OWNER" } },
@@ -41,11 +42,11 @@
   ],
   "packFolders": [
     { "name": "Justice League Unlimited RPG", "sorting": "m", "color": "#1d3c78",
-      "packs": ["origens", "arquetipos", "poderes", "conhecimentos", "tracos", "equipamentos", "ameacas", "tabelas", "regras", "macros"] }
+      "packs": ["origens", "arquetipos", "poderes", "conhecimentos", "tracos", "equipamentos", "legado", "ameacas", "tabelas", "regras", "macros"] }
   ],
   "url": "https://github.com/Matheus-Janja/jlu-rpg",
   "manifest": "https://github.com/Matheus-Janja/jlu-rpg/releases/latest/download/system.json",
-  "download": "https://github.com/Matheus-Janja/jlu-rpg/releases/download/v0.1.0/jlu-rpg.zip",
+  "download": "https://github.com/Matheus-Janja/jlu-rpg/releases/download/v0.2.0/jlu-rpg.zip",
   "license": "LICENSE",
   "readme": "README.md"
 }

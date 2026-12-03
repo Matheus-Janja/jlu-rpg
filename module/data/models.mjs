@@ -53,7 +53,8 @@ export class HeroData extends foundry.abstract.TypeDataModel {
     const profile = heroProfile(actor, this);
     this.derived = deriveHero(profile);
     this.pax = paxBreakdown(profile);
-    this.issues = validateHero(profile);
+    // Personagens Legado não seguem as regras de criação (PAX, limites de Grau)
+    this.issues = actor?.flags?.["jlu-rpg"]?.legacy ? [] : validateHero(profile);
     for (const k of ATTRIBUTES) this.attributes[k].total = this.derived.attributes[k];
     this.determination.max = this.derived.determinationMax;
     this.conditionBoxes = this.derived.conditionBoxes;
