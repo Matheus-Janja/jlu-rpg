@@ -33,7 +33,8 @@ export default [
     grades: {
       1: [
         A("Conexão Natural", "passiva", null, "Uma vez por Cena, em contato com a natureza, o custo de ativação de O Verde cai em 1 (mín. 1). Em ambientes sem natureza (centro de uma metrópole), o custo aumenta em 1 por Grau em O Verde."),
-        A("Toque Verdejante", 1, 1, "Ataque corpo a corpo com alcance Próximo usando Espírito; ou, em vez de Dano, o alvo faz Teste Oposto de Agilidade contra seu Espírito ou fica Imobilizado por 1 Rodada.", { attack: { melee: true, reach: "proximo", type: "fisico", attr: "espirito", atkAttr: "espirito" } }),
+        A("Toque Verdejante", 1, 1, "Ataque corpo a corpo com alcance Próximo usando Espírito; ou, em vez de Dano, o alvo faz Teste Oposto de Agilidade contra seu Espírito ou fica Imobilizado por 1 Rodada (use \"Toque Verdejante: Prender\").", { attack: { melee: true, reach: "proximo", type: "fisico", attr: "espirito", atkAttr: "espirito" } }),
+        A("Toque Verdejante: Prender", 1, 1, "Em vez de Dano, plantas prendem o alvo Próximo: Teste Oposto de Agilidade contra seu Espírito ou fica Imobilizado por 1 Rodada.", { test: { attr: "espirito", vs: "agilidade", status: ["imobilizado"] } }),
         A("Sussurros do Verde", 1, 1, "Faz uma pergunta simples às plantas próximas; a resposta vem de forma sensorial ou simbólica.")
       ],
       2: [A("Crescimento Tático", 1, 2, "Escolha: Muralha de Espinhos (cobertura +2 Defesa; quem a ataca corpo a corpo sofre 2 de Dano), Projéteis de Espinhos (Ataque à Distância contra todos os alvos Próximos) ou Campo de Raízes (Vantagem em Ações Heroicas com raízes).", { attack: { range: "proximo", type: "fisico", attr: "espirito", targets: "all", note: "Opção Projéteis de Espinhos." } })],
@@ -220,7 +221,7 @@ export default [
         A("Disparada", "passiva", null, "Pode realizar uma Ação de Movimento como Reação (Escalonamento G1).")
       ],
       2: [
-        A("Apanhar Projéteis", "reacao", 2, "Contra Ataque à Distância com projétil físico: Teste Oposto de Agilidade contra a jogada de ataque; se vencer, anula o Dano e segura o projétil (pode devolvê-lo). Escalonamento G2: Ação de Movimento gratuita por turno."),
+        A("Apanhar Projéteis", "reacao", 2, "Contra Ataque à Distância com projétil físico: Teste Oposto de Agilidade contra a jogada de ataque; se vencer, anula o Dano e segura o projétil (pode devolvê-lo). Escalonamento G2: Ação de Movimento gratuita por turno.", { counter: { attr: "agilidade", note: "Projétil apanhado: o Dano é anulado e você pode devolvê-lo." } }),
         A("Arranque Veloz", 1, 2, "Teste Oposto de Agilidade contra Agilidade ou Potência do alvo: arranca um item das mãos dele (Desvantagem contra Artefatos) ou resgata um refém Próximo.", { test: { attr: "agilidade", vs: "agilidade" } })
       ],
       3: [

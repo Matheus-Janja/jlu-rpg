@@ -86,7 +86,7 @@ export default [
       2: [
         T("Atirador Instintivo", "passiva", "Pode atacar à distância alvos Adjacentes sem Desvantagem.", { noAdjacentPenalty: true }),
         T("Chuva de Balas", 2, "Escolha um ponto: ataque contra até 3 alvos Próximos dele; cada um sofre metade do Dano rolado.", { attack: { ranged: true, weapon: true, type: "fisico", attr: null, targets: 3, half: true } }),
-        T("Munição Especial Aprimorada", "passiva", "Novas opções de Munição Especial: Disparo de Fumaça (alvos Adjacentes ao impacto ficam Cegos até o início do seu próximo turno) e Disparo de Luva de Boxe (alvo faz Teste Oposto de Resistência contra sua Precisão ou fica Atordoado até o fim do próximo turno dele).")
+        T("Munição Especial Aprimorada", 1, "Novas opções de Munição Especial: Disparo de Fumaça (alvos Adjacentes ao impacto ficam Cegos até o início do seu próximo turno) e Disparo de Luva de Boxe (alvo faz Teste Oposto de Resistência contra sua Precisão ou fica Atordoado até o fim do próximo turno dele). Usar faz o Disparo de Luva de Boxe; a Fumaça é aplicada à mão.", { attack: { range: "proximo", type: "fisico", save: { attr: "precisao", vs: "resistencia", status: ["atordoado"], note: "Luva de Boxe: Atordoado até o fim do próximo Turno do alvo." } } })
       ],
       3: [
         T("Disparos Múltiplos", 2, "Atira em até 3 alvos diferentes; a penalidade de ataques múltiplos nesta Rodada é –3.", { map: { ranged: 3 }, dur: "round" }),

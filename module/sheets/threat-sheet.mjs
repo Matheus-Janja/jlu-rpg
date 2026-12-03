@@ -1,7 +1,7 @@
 import { JLU, SYSTEM_ID } from "../config.mjs";
 import { ATTRIBUTES, THREAT_TIERS } from "../rules/tiers.mjs";
 import { rollTest } from "../rolls/dice.mjs";
-import { threatAttack } from "../rolls/combat.mjs";
+import { threatAttack, opposedTest } from "../rolls/combat.mjs";
 import { editorState, setEditorState } from "../rolls/actions.mjs";
 import { THREAT_ARCHETYPE_INFO, VILLAIN_TACTICS } from "./threat-info.mjs";
 import { fixArrayFields } from "../helpers/form.mjs";
@@ -38,7 +38,8 @@ export class ThreatSheet extends HandlebarsApplicationMixin(foundry.applications
       editItem: ThreatSheet.#editItem,
       deleteItem: ThreatSheet.#deleteItem,
       chatItem: ThreatSheet.#chatItem,
-      openPack: ThreatSheet.#openPack
+      openPack: ThreatSheet.#openPack,
+      opposed: ThreatSheet.#opposed
     }
   };
 
@@ -109,6 +110,7 @@ export class ThreatSheet extends HandlebarsApplicationMixin(foundry.applications
     if (item && await DialogV2.confirm({ window: { title: "Remover" }, content: `<p>Remover <b>${item.name}</b>?</p>` })) item.delete();
   }
   static #chatItem(ev, el) { itemToChat(this.actor, this.actor.items.get(el.closest("[data-item-id]").dataset.itemId)); }
+  static #opposed() { opposedTest(this.actor); }
   static #openPack(ev, el) { game.packs.get(`${SYSTEM_ID}.${el.dataset.pack}`)?.render(true); }
   static #attack(ev, el) { threatAttack(this.actor, Number(el.dataset.i)); }
   static async #addAttack() {

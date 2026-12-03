@@ -70,7 +70,7 @@ export default [
       ],
       5: [
         A("Soberania Atmosférica", 3, 8, "Uma vez por Edição, por 3 Rodadas, no início de cada turno escolha para todo o Local: Vácuo Supremo (inimigos Enfraquecidos; ataques sonoros, magias verbais e poderes de fogo falham), Trilhas a Jato (aliados movem-se a qualquer Zona como Ação Livre) ou Tempestade de Deflexão (ataques à distância/explosivos contra quem está no Local são desviados)."),
-        A("Horizonte dos Ventos", 2, 8, "Controle de objetos colossais ou grupos: Deslocamento Massivo (levita um arranha-céu, segura um avião etc. sem Teste) ou Ejeção Orbital (Teste Oposto de Potência/Espírito contra a maior Resistência/Potência de um grupo de inimigos sem voo em alcance Afastado; sucesso os remove da Cena, salvo Voo 4+ ou Teletransporte).")
+        A("Horizonte dos Ventos", 2, 8, "Controle de objetos colossais ou grupos: Deslocamento Massivo (levita um arranha-céu, segura um avião etc. sem Teste) ou Ejeção Orbital (Teste Oposto de Potência/Espírito contra a maior Resistência/Potência de um grupo de inimigos sem voo em alcance Afastado; sucesso os remove da Cena, salvo Voo 4+ ou Teletransporte).", { test: { attr: "espirito", vs: "resistencia", note: "Ejeção Orbital: removido da Cena (salvo Voo 4+ ou Teletransporte)." } })
       ]
     }
   }),
@@ -84,7 +84,7 @@ export default [
         A("Barreira Sônica", "reacao", 2, "Ao ser alvo de um Ataque à Distância, faz um Bloqueio com bônus igual ao Grau +1.", { block: "@g+1" }),
         A("Impulso Sônico", "livre", 2, "Move-se 1 distância adicional como parte da Ação de Movimento deste turno.")
       ],
-      3: [A("Canhão Sônico", 1, 4, "Neste turno o Impacto Sônico alcança Distante; alvos Adjacentes ou Próximos atingidos fazem Teste Oposto de Resistência contra sua Potência ou são empurrados 1 distância.")],
+      3: [A("Canhão Sônico", 1, 4, "Neste turno o Impacto Sônico alcança Distante; alvos Adjacentes ou Próximos atingidos fazem Teste Oposto de Resistência contra sua Potência ou são empurrados 1 distância.", { attack: { range: "distante", type: "energetico", attr: "@dmgAttr", save: { attr: "potencia", vs: "resistencia", note: "Se estiver Adjacente ou Próximo: empurrado 1 distância." } } })],
       4: [A("Pulso Disruptivo", 1, 6, "Desativa dispositivos tecnológicos não militares em alcance Próximo por uma Cena. Robôs/Exoesqueletos fazem Teste Oposto de Mente contra seu Espírito ou perdem as habilidades tecnológicas por 1 Rodada.", { test: { attr: "espirito", vs: "mente" } })],
       5: [A("Som da Morte", 1, 8, "Todas as criaturas no Local (aliados inclusive) fazem Teste Oposto de Espírito contra sua Potência; quem falhar sofre Dano e fica Atordoado por 2 Rodadas.", { test: { attr: "potencia", vs: "espirito", status: ["atordoado"], damage: "1d@dd+@attr.@dmgAttr", area: true } })]
     }

@@ -3,7 +3,7 @@ import { ATTRIBUTES, TIERS, ARCHETYPE_ABILITIES } from "../rules/tiers.mjs";
 import { abilityActive, inKit, powerCost, powerGradeCap, modEntries } from "../rules/calc.mjs";
 import { heroProfile } from "../data/models.mjs";
 import { rollTest } from "../rolls/dice.mjs";
-import { unarmedAttack, weaponAttack } from "../rolls/combat.mjs";
+import { unarmedAttack, weaponAttack, opposedTest } from "../rolls/combat.mjs";
 import { useAbility, itemToChat, baseCost } from "../rolls/abilities.mjs";
 import { recover, inspire, tactics, usePlotPoint, interlude } from "../rolls/actions.mjs";
 
@@ -43,6 +43,7 @@ export class HeroSheet extends HandlebarsApplicationMixin(foundry.applications.s
       toggleSelect: HeroSheet.#toggleSelect,
       equip: HeroSheet.#equip,
       unarmed: HeroSheet.#unarmed,
+      opposed: HeroSheet.#opposed,
       weapon: HeroSheet.#weapon,
       recover: HeroSheet.#recover,
       inspire: HeroSheet.#inspire,
@@ -212,6 +213,7 @@ export class HeroSheet extends HandlebarsApplicationMixin(foundry.applications.s
     await item.update({ "system.equipped": !item.system.equipped });
   }
   static #unarmed() { unarmedAttack(this.actor); }
+  static #opposed() { opposedTest(this.actor); }
   static #weapon(ev, el) { weaponAttack(this.actor, this.actor.items.get(el.closest("[data-item-id]").dataset.itemId)); }
   static #recover() { recover(this.actor); }
   static #inspire() { inspire(this.actor); }

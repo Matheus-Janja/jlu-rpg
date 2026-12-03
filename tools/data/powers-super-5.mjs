@@ -148,7 +148,7 @@ export default [
         A("Dobra Espacial", 1, 1, "Teleporta-se Adjacente a um inimigo e faz um ataque corpo a corpo com Vantagem.", { attack: { melee: true, type: "fisico", attr: "potencia", advantage: true } })
       ],
       2: [
-        A("Extração Rápida", 1, 2, "Leva um aliado, civil ou objeto (até uma moto) a um ponto Distante; inimigo resiste com Teste Oposto de Agilidade contra Potência ou Agilidade."),
+        A("Extração Rápida", 1, 2, "Leva um aliado, civil ou objeto (até uma moto) a um ponto Distante; inimigo resiste com Teste Oposto de Agilidade contra Potência ou Agilidade.", { test: { attr: "potencia", vs: "agilidade", note: "Levado a um ponto Distante." } }),
         A("Teletransporte Evasivo", "reacao", 2, "Bloqueio ou Esquiva com bônus igual ao Grau; se o ataque errar, reaparece em qualquer ponto Próximo.", { dodgeBonus: "@g" })
       ],
       3: [

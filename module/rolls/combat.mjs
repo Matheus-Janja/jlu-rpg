@@ -5,7 +5,7 @@ import { JLU, SYSTEM_ID } from "../config.mjs";
 import { DAMAGE_TYPES, stepDie, TENSIONS, TENSION_LEVELS } from "../rules/tiers.mjs";
 import { classify, multiAttackPenalty, modEntries } from "../rules/calc.mjs";
 import { evaluate, substitute, resolveAttr } from "../rules/formula.mjs";
-import { d20Formula, rollBreakdown, naturalOf, autoDisadvantage, RESULT_LABEL, opposedRoll, sceneState } from "./dice.mjs";
+import { d20Formula, rollBreakdown, naturalOf, autoDisadvantage, RESULT_LABEL, opposedRoll, sceneState, rollTest } from "./dice.mjs";
 
 const { DialogV2 } = foundry.applications.api;
 
@@ -27,7 +27,7 @@ export function multiplyDice(formula, mult) {
   return String(formula).replace(/(\d*)d(\d+)/g, (_, n, f) => `${(Number(n) || 1) * mult}d${f}`);
 }
 
-async function updateMessage(message, data) {
+export async function updateMessage(message, data) {
   if (message.isOwner) return message.update(data);
   game.socket.emit(`system.${SYSTEM_ID}`, { op: "updateMessage", id: message.id, data });
 }
@@ -174,7 +174,10 @@ export async function performAttack(actor, spec, ctx = {}, { skipDialog = false,
     const def = defenseOf(ta);
     const result = spec.autoHit ? (natural === 20 ? "pagina-dupla" : "sucesso") : classify(atkRoll.total, natural, def);
     const entry = { uuid: ta.uuid, tokenUuid: token.document?.uuid ?? "", name: token.name ?? ta.name, def, result, reaction: "", applied: false };
-    if (["sucesso", "pagina-dupla"].includes(result)) Object.assign(entry, await rollDamage(dmgSpec, { pd: result === "pagina-dupla", lethal: opts.lethal }));
+    if (["sucesso", "pagina-dupla"].includes(result)) {
+      Object.assign(entry, await rollDamage(dmgSpec, { pd: result === "pagina-dupla", lethal: opts.lethal }));
+      if (spec.save) entry.save = await resolveSave(actor, ta, spec.save, ctx, spec.weapon?.damageType);
+    }
     tlist.push(entry);
   }
   let noTargetDamage = null;
@@ -186,6 +189,7 @@ export async function performAttack(actor, spec, ctx = {}, { skipDialog = false,
     kind: "attack", actorUuid: actor.uuid, name: spec.name, total: atkRoll.total, natural, mode: opts.mode, lethal: opts.lethal,
     type, ranged: !melee, ignoreRD: spec.ignoreRD === true ? true : evaluate(spec.ignoreRD ?? 0, ctx),
     status: spec.status ?? [], onCritStatus: spec.onCritStatus ?? [], dmgSpec, targets: tlist, noTargetDamage,
+    save: spec.save ?? null, weaponDamageType: spec.weapon?.damageType ?? "", ctx: { t: ctx.t, g: ctx.g ?? 0, attr: ctx.attr },
     advLabel: d20.label, penalty: opts.usePenalty ? penalty : 0, note: spec.note ?? "", atkBreakdown
   };
   const rolls = [atkRoll, ...tlist.filter(t => t.roll).map(t => Roll.fromData(t.roll))];
@@ -244,10 +248,13 @@ export function attackCard(f) {
       btns.push(`<button type="button" data-jlu-action="apply" data-i="${i}" data-mult="0.5">Metade</button>`);
       btns.push(`<button type="button" data-jlu-action="absorb" data-i="${i}" title="Marcar uma Condição para ignorar todo o Dano">Absorver (Condição)</button>`);
     }
-    const sts = [...(f.status ?? []), ...(t.result === "pagina-dupla" ? f.onCritStatus ?? [] : [])];
+    const sts = targetStatuses(f, t);
     if (hit && sts.length && !t.statusApplied) btns.push(`<button type="button" data-jlu-action="status" data-i="${i}">Aplicar ${sts.map(s => JLU.statuses[s]?.label ?? s).join(", ")}</button>`);
+    if (hit && t.save?.win && t.save.options?.length && !t.statusApplied) for (const [kind, st] of t.save.options) btns.push(`<button type="button" data-jlu-action="status" data-i="${i}" data-s="${st}">${JLU.statuses[st]?.label ?? st} <small>(${kind})</small></button>`);
     return `<li class="target ${t.result}">
       <div class="line"><b>${t.name}</b> <span>Def ${t.def}</span> <span class="jlu-result ${t.result}">${RESULT_LABEL[t.result]}</span> ${react}</div>
+      ${t.countered ? `<div class="line"><span class="tag">${t.countered}</span></div>` : ""}
+      ${hit && t.save ? saveLine(t.save) : ""}
       ${hit ? `<div class="line dmg">Dano: <b>${t.damage}</b> <small>${t.breakdown ?? `(${t.formula}${t.pd ? ", dados dobrados" : ""})`}</small>${t.applied ? ` <span class="tag">${t.appliedText ?? "aplicado"}</span>` : ""}</div>` : ""}
       <div class="buttons">${btns.join("")}</div>
     </li>`;
@@ -288,6 +295,10 @@ export async function onAttackButton(message, action, el) {
     const prev = t.result;
     t.result = classify(f.total, f.natural, t.def);
     if (["sucesso", "pagina-dupla"].includes(t.result) && t.result !== prev) Object.assign(t, await rollDamage(f.dmgSpec, { pd: t.result === "pagina-dupla", lethal: f.lethal }));
+    if (["sucesso", "pagina-dupla"].includes(t.result) && f.save && !t.save) {
+      const attacker = await fromUuid(f.actorUuid);
+      if (attacker) t.save = await resolveSave(attacker, target, f.save, f.ctx ?? {}, f.weaponDamageType);
+    }
     await target.update({ "system.combat.reactionUsed": true });
     return updateMessage(message, { content: attackCard(f), [`flags.${SYSTEM_ID}`]: f });
   }
@@ -309,7 +320,7 @@ export async function onAttackButton(message, action, el) {
   }
 
   if (action === "status") {
-    const sts = [...(f.status ?? []), ...(t.result === "pagina-dupla" ? f.onCritStatus ?? [] : [])];
+    const sts = el.dataset.s ? [el.dataset.s] : targetStatuses(f, t);
     await applyStatuses(target, sts);
     t.statusApplied = true;
     return updateMessage(message, { content: attackCard(f), [`flags.${SYSTEM_ID}`]: f });
@@ -323,6 +334,36 @@ export async function onAttackButton(message, action, el) {
       ChatMessage.create({ content: `<div class="jlu-card"><p>${text}</p></div>` });
     }
   }
+}
+
+/** Status a aplicar num alvo atingido: os do ataque, os de Página Dupla e os do Teste Oposto perdido. */
+function targetStatuses(f, t) {
+  return [...new Set([...(f.status ?? []), ...(t.result === "pagina-dupla" ? f.onCritStatus ?? [] : []), ...(t.save?.win ? t.save.statuses ?? [] : [])])];
+}
+
+/**
+ * Teste Oposto após um acerto (campo `save` do ataque): o atacante rola `attr`, o alvo resiste com `vs`.
+ * save: { attr, vs, status, statusByWeapon: { tipo: status }, note }
+ */
+export async function resolveSave(attacker, target, save, ctx = {}, weaponType = "") {
+  let attr = resolveAttr(save.attr, ctx) ?? save.attr;
+  if (!attr || String(attr).startsWith("@")) attr = "potencia";
+  const vs = save.vs ?? attr;
+  const res = await opposedRoll(attacker, attr, target, vs);
+  const win = res.winner === "a";
+  let statuses = [...(save.status ?? [])];
+  let options = [];
+  if (save.statusByWeapon) {
+    if (weaponType && save.statusByWeapon[weaponType]) statuses.push(save.statusByWeapon[weaponType]);
+    else options = Object.entries(save.statusByWeapon);
+  }
+  const L = k => game.i18n.localize(JLU.attributes[k] ?? k);
+  return { win, a: res.a.total, b: res.b.total, attr: L(attr), vs: L(vs), statuses, options, note: save.note ?? "", focus: !!res.focusB };
+}
+
+function saveLine(sv) {
+  return `<div class="line save"><small>Teste Oposto: ${sv.attr} ${sv.a} × ${sv.vs} ${sv.b}${sv.focus ? " (Foco!: Vantagem)" : ""}</small>
+    <span class="jlu-result ${sv.win ? "sucesso" : "fracasso"}">${sv.win ? "Não resistiu" : "Resistiu"}</span>${sv.win && sv.note ? ` <small>${sv.note}</small>` : ""}</div>`;
 }
 
 export async function applyStatuses(actor, statuses) {
@@ -368,7 +409,7 @@ export async function abilityTest(actor, test, ctx = {}, label = "Teste") {
       const r = await new Roll(substitute(test.damage, ctx)).evaluate();
       dmg = win ? r.total : test.half ? Math.floor(r.total / 2) : test.damageAlways ? r.total : 0;
     }
-    results.push({ uuid: ta.uuid, name: token.name ?? ta.name, win, dmg, status: win ? test.status ?? [] : [], condition: win ? Number(test.condition) || 0 : 0, applied: false });
+    results.push({ uuid: ta.uuid, name: token.name ?? ta.name, win, dmg, status: win ? test.status ?? [] : [], condition: win ? Number(test.condition) || 0 : 0, note: win ? test.note ?? "" : "", applied: false });
     rows.push(detail);
   }
   const flags = { kind: "abilityTest", actorUuid: actor.uuid, label, type: test.type ?? "fisico", results, rows };
@@ -380,6 +421,7 @@ export function abilityTestCard(f) {
     <div class="line"><b>${r.name}</b> <span class="jlu-result ${r.win ? "sucesso" : "fracasso"}">${r.win ? "Afetado" : "Resistiu"}</span></div>
     <div class="line"><small>${f.rows[i]}</small></div>
     ${r.dmg ? `<div class="line dmg">Dano: <b>${r.dmg}</b></div>` : ""}
+    ${r.note ? `<div class="line"><small>${r.note}</small></div>` : ""}
     ${(r.dmg || r.status.length || r.condition) && !r.applied ? `<div class="buttons"><button type="button" data-jlu-action="testApply" data-i="${i}">Aplicar ${[r.dmg ? `${r.dmg} de Dano` : "", ...r.status.map(s => JLU.statuses[s]?.label ?? s), r.condition ? `${r.condition} Condição` : ""].filter(Boolean).join(", ")}</button></div>` : r.applied ? `<span class="tag">aplicado</span>` : ""}
   </li>`).join("");
   return `<div class="jlu-card test"><header><h3>${f.label}</h3></header><ul class="targets">${li}</ul></div>`;
@@ -421,7 +463,7 @@ export function weaponAttack(actor, item) {
   const ranged = m.weaponType === "ranged";
   return performAttack(actor, {
     name: item.system.label || item.name, melee: !ranged, type: "fisico", range: ranged ? m.range : "adjacente",
-    weapon: { atk: Number(m.atk) || 0, dmg: Number(m.dmg) || 0 },
+    weapon: { atk: Number(m.atk) || 0, dmg: Number(m.dmg) || 0, damageType: m.damageType ?? "" },
     ignoreRD: item.system.meta?.material?.ignoreRD ?? 0
   });
 }
@@ -439,3 +481,95 @@ export function threatAttack(actor, i) {
 }
 
 export { sceneState };
+
+/* -------------------------------------------- */
+/*  Teste Oposto avulso (Desarmar, Libertar-se…) */
+/* -------------------------------------------- */
+
+const OPPOSED_PRESETS = {
+  livre: { label: "Teste Oposto livre", actions: "" },
+  desarmar: { label: "Desarmar", actions: "3 Ações", note: "Vencendo, a arma empunhada pelo alvo é removida. O Atributo depende de como você desarma (Potência para arrancar, Precisão para acertar a arma…). Contra o Portador de um Artefato: Desvantagem." },
+  libertar: { label: "Libertar-se", actions: "1 Ação", note: "Contra quem o restringiu (correntes/força bruta: Potência; amarras mágicas: Espírito; armadilha tecnológica: Mente). Sem alvo marcado, rola contra a Tensão da Cena.", free: ["imobilizado", "envolto"] }
+};
+
+/** Teste Oposto do ator contra os alvos marcados, com escolha de Atributos. */
+export async function opposedTest(actor, { preset = "livre" } = {}) {
+  if (!actor) return ui.notifications.warn("Selecione um token.");
+  const targets = targetActors();
+  const L = k => game.i18n.localize(JLU.attributes[k]);
+  const opts = sel => Object.keys(JLU.attributes).map(k => `<option value="${k}" ${k === sel ? "selected" : ""}>${L(k)}</option>`).join("");
+  const presetOpts = Object.entries(OPPOSED_PRESETS).map(([k, p]) => `<option value="${k}" ${k === preset ? "selected" : ""}>${p.label}${p.actions ? ` (${p.actions})` : ""}</option>`).join("");
+  const content = `<div class="jlu-dialog">
+    <p><b>Alvos:</b> ${targets.length ? targets.map(t => t.actor.name).join(", ") : "<em>nenhum alvo marcado</em>"}</p>
+    <div class="form-group"><label>Ação</label><select name="preset">${presetOpts}</select></div>
+    <div class="form-group"><label>Seu Atributo</label><select name="attr">${opts("potencia")}</select></div>
+    <div class="form-group"><label>Atributo do alvo</label><select name="vs"><option value="">o mesmo</option>${opts("")}</select></div>
+    <div class="form-group"><label>Vantagens / Desvantagens</label><input type="number" name="adv" value="0" min="0" style="max-width:4em"> / <input type="number" name="dis" value="0" min="0" style="max-width:4em"></div>
+    <div class="form-group"><label>Bônus</label><input type="number" name="bonus" value="0"></div>
+    <p class="hint">${Object.values(OPPOSED_PRESETS).filter(p => p.note).map(p => `<b>${p.label}:</b> ${p.note}`).join("<br>")}</p>
+  </div>`;
+  const res = await DialogV2.prompt({
+    window: { title: `Teste Oposto: ${actor.name}` }, content, rejectClose: false, position: { width: 480 },
+    ok: { label: "Rolar", callback: (ev, btn) => Object.fromEntries(new FormData(btn.form)) }
+  });
+  if (!res) return null;
+  const p = OPPOSED_PRESETS[res.preset] ?? OPPOSED_PRESETS.livre;
+  const attr = res.attr, vs = res.vs || res.attr;
+  const label = p.label;
+  if (!targets.length) {
+    if (res.preset === "libertar") return rollTest(actor, { attr, label: `${label} (contra a Tensão)` });
+    return ui.notifications.warn("Marque um alvo (T) para o Teste Oposto.");
+  }
+  const rows = [];
+  let freed = false;
+  for (const { actor: ta, token } of targets) {
+    const r = await opposedRoll(actor, attr, ta, vs, { advA: Number(res.adv) || 0, disA: Number(res.dis) || 0, bonusA: Number(res.bonus) || 0 });
+    const win = r.winner === "a";
+    if (win && p.free) freed = true;
+    rows.push(`<li class="target ${win ? "sucesso" : "fracasso"}"><div class="line"><b>${token.name ?? ta.name}</b>
+      <span class="jlu-result ${win ? "sucesso" : "fracasso"}">${win ? `${actor.name} vence` : `${token.name ?? ta.name} vence`}</span></div>
+      <div class="line"><small>${actor.name}: ${L(attr)} ${r.a.total} <span class="dim">(${r.a.formula.replace(/\s+/g, " ")})</span> × ${token.name ?? ta.name}: ${L(vs)} ${r.b.total}${r.focusB ? " (Foco!: Vantagem)" : ""}</small></div></li>`);
+  }
+  if (freed && actor.isOwner) for (const s of p.free) if (actor.statuses.has(s)) await actor.toggleStatusEffect(s, { active: false });
+  return ChatMessage.create({
+    speaker: ChatMessage.getSpeaker({ actor }), rolls: [],
+    content: `<div class="jlu-card test"><header><h3>${label}</h3>${p.actions ? `<span class="tag">${p.actions}</span>` : ""}</header>
+      <ul class="targets">${rows.join("")}</ul>${freed ? `<p>${actor.name} se liberta.</p>` : ""}${p.note && res.preset !== "livre" ? `<p class="flavor">${p.note}</p>` : ""}</div>`
+  });
+}
+
+/* -------------------------------------------- */
+/*  Reação contra a jogada de Ataque             */
+/* -------------------------------------------- */
+
+/**
+ * Reação que disputa com a jogada de Ataque recebida (ex.: Espelho Prismático, Apanhar Projéteis).
+ * counter: { attr: atributo ou [atributos] (usa o maior), note: efeito ao vencer }
+ */
+export async function counterAttack(actor, counter, label) {
+  const msg = [...game.messages.contents].reverse().find(m => {
+    const f = m.flags?.[SYSTEM_ID];
+    return f?.kind === "attack" && f.targets?.some(t => t.uuid === actor.uuid && ["sucesso", "pagina-dupla"].includes(t.result) && !t.applied);
+  });
+  const attrs = [].concat(counter.attr ?? "agilidade");
+  const L = k => game.i18n.localize(JLU.attributes[k] ?? k);
+  const best = attrs.reduce((a, k) => ((actor.system.attributes?.[k]?.total ?? 0) > (actor.system.attributes?.[a]?.total ?? 0) ? k : a), attrs[0]);
+  const auto = autoDisadvantage(actor, { attr: best }).length ? 1 : 0;
+  const d = d20Formula(0, auto);
+  const v = (actor.system.attributes?.[best]?.total ?? 0) + (actor.system.derived?.testBy?.[best] ?? 0) + d.extra;
+  const roll = await new Roll(`${d.formula} + @v`, { v }).evaluate();
+  let body;
+  if (!msg) body = `<p>${L(best)}: <b>${roll.total}</b>. Nenhum ataque recente contra ${actor.name} foi encontrado: compare com a jogada de Ataque.</p>`;
+  else {
+    const f = foundry.utils.deepClone(msg.flags[SYSTEM_ID]);
+    const t = f.targets.find(x => x.uuid === actor.uuid);
+    const win = roll.total > f.total;
+    body = `<p>${L(best)} ${roll.total} × Ataque ${f.total} (${f.name})</p>
+      <div class="jlu-result ${win ? "sucesso" : "fracasso"}">${win ? "Vence: ataque anulado" : "Falha: o ataque acerta"}</div>${win && counter.note ? `<p>${counter.note}</p>` : ""}`;
+    if (win) {
+      t.result = "fracasso"; t.countered = `${label}: anulado`; delete t.save;
+      await updateMessage(msg, { content: attackCard(f), [`flags.${SYSTEM_ID}`]: f });
+    }
+  }
+  return ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor }), rolls: [roll], content: `<div class="jlu-card test"><header><h3>${label}</h3><span class="tag">Reação</span></header>${body}</div>` });
+}

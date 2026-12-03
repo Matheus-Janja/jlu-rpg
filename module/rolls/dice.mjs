@@ -159,11 +159,17 @@ export async function opposedRoll(actorA, attrA, actorB, attrB, { advA = 0, disA
     const v = (actor.system.attributes?.[attr]?.total ?? 0) + (actor.system.derived?.testBy?.[attr] ?? 0);
     return new Roll(`${d.formula} + @v`, { v: v + d.extra + bonus }).evaluate();
   };
+  // "Foco!" (Táticas): Vantagem no próximo Teste Oposto para resistir
+  const focus = (actorB.system.buffs ?? []).find(b => b.resistAdv);
+  if (focus) {
+    advB += 1;
+    if (actorB.isOwner) await actorB.removeBuffs(b => b.id === focus.id);
+  }
   let a, b;
   let guard = 0;
   do {
     a = await r(actorA, attrA, advA, disA, bonusA);
     b = await r(actorB, attrB, advB, disB, 0);
   } while (a.total === b.total && ++guard < 5);
-  return { a, b, winner: a.total > b.total ? "a" : "b" };
+  return { a, b, winner: a.total > b.total ? "a" : "b", focusB: !!focus };
 }

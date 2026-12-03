@@ -19,6 +19,8 @@ const attr = await foundry.applications.api.DialogV2.prompt({
 if (attr) game.jlu.rollTest(actor, { attr });`),
   M("Ataque Desarmado", "icons/svg/combat.svg", `${NEED}
 game.jlu.unarmedAttack(actor);`),
+  M("Teste Oposto (Desarmar, Libertar-se…)", "icons/svg/combat.svg", `${NEED}
+game.jlu.opposedTest(actor);`),
   M("Ataque de Ameaça", "icons/svg/sword.svg", `${NEED}
 if (actor.type !== "threat") return ui.notifications.warn("Selecione uma Ameaça.");
 const atks = actor.system.attacks;

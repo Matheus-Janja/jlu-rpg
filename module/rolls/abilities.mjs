@@ -4,7 +4,7 @@
  */
 import { JLU, SYSTEM_ID } from "../config.mjs";
 import { evaluate, substitute } from "../rules/formula.mjs";
-import { performAttack, abilityTest, targetActors } from "./combat.mjs";
+import { performAttack, abilityTest, targetActors, counterAttack } from "./combat.mjs";
 import { sceneState } from "./dice.mjs";
 
 const { DialogV2 } = foundry.applications.api;
@@ -157,6 +157,8 @@ export async function useAbility(actor, item, abilityId = null, { skipConfirm = 
   }
   // Teste (Oposto ou contra Tensão)
   if (auto.test) await abilityTest(actor, auto.test, ctx, label);
+  // Reação que disputa com a jogada de Ataque recebida
+  if (auto.counter) await counterAttack(actor, auto.counter, label);
 
   // Efeitos temporários / próximos ataques
   const durMap = { turn: "turn", round: "round", scene: "scene" };
@@ -212,7 +214,7 @@ export async function useAbility(actor, item, abilityId = null, { skipConfirm = 
   if (auto.crisisReroll) notes.push("Pode rolar novamente o Dado de Crise.");
 
   const costText = cost > 0 ? ` — ${cost} de Determinação` : "";
-  if (!auto.attack && !auto.test) {
+  if (!auto.attack && !auto.test && !auto.counter) {
     await ChatMessage.create({
       speaker: ChatMessage.getSpeaker({ actor }),
       content: `<div class="jlu-card ability"><header><h3>${label}</h3>${ab.activation ? `<span class="tag">${JLU.activation[ab.activation] ?? ab.activation}</span>` : ""}</header>

@@ -111,7 +111,7 @@ export async function tactics(actor) {
     ataquem: { label: "Ataquem!", nextAttack: { atk: Math.min(m, t + 3) }, dur: "scene" },
     posicao: { label: "Mantenham a Posição!", mods: { rd: String(half) }, dur: "round" },
     impacto: { label: "Preparem-se para o Impacto!", mods: { block: String(half) }, dur: "round" },
-    foco: { label: "Foco!", note: "Vantagem no próximo Teste Oposto contra Status", dur: "scene" },
+    foco: { label: "Foco!", note: "Vantagem no próximo Teste Oposto para resistir", resistAdv: true, dur: "scene" },
     vai: { label: "Vai! Vai! Vai!", note: "+1 Ação de Movimento", dur: "turn" }
   };
   if (map[res]) await giveBuff(who, map[res]);

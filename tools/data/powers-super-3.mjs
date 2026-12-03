@@ -166,7 +166,7 @@ export default [
       ],
       2: [
         A("Construtos de Luz", 1, 2, "Pontes, rampas, paredes ou plataformas de luz sólida em alcance Próximo até o fim da Cena: +2 de Defesa de cobertura aos aliados; Vantagem em Resgate para transpor vãos ou proteger civis."),
-        A("Espelho Prismático", "reacao", 2, "Contra Ataque à Distância de Energia: Teste Oposto de Precisão/Mente contra a rolagem do atacante; se vencer, anula e reflete o ataque, causando ao atacante o Dano original.")
+        A("Espelho Prismático", "reacao", 2, "Contra Ataque à Distância de Energia: Teste Oposto de Precisão/Mente contra a rolagem do atacante; se vencer, anula e reflete o ataque, causando ao atacante o Dano original.", { counter: { attr: ["precisao", "mente"], note: "O ataque é refletido: o atacante sofre o Dano original (role-o de novo contra ele ou aplique o valor do cartão)." } })
       ],
       3: [
         A("Explosão Solar", 2, 4, "Inimigos em alcance Próximo testam Resistência contra seu Espírito/Mente; quem falhar sofre seu Dado de Dano (Energético) e fica Caído, Cego e Abalado.", { test: { attr: "@dmgAttr", vs: "resistencia", status: ["caido", "cego", "abalado"], damage: "1d@dd", area: true } }),

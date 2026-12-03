@@ -10,7 +10,7 @@ import { JLUItemSheet } from "./sheets/item-sheet.mjs";
 import { CharacterCreator } from "./apps/chargen.mjs";
 import { EditorPanel } from "./apps/editor-panel.mjs";
 import { rollTest, applyQuase } from "./rolls/dice.mjs";
-import { performAttack, onAttackButton, onAbilityTestButton, unarmedAttack, weaponAttack, threatAttack, abilityTest } from "./rolls/combat.mjs";
+import { performAttack, onAttackButton, onAbilityTestButton, unarmedAttack, weaponAttack, threatAttack, abilityTest, opposedTest } from "./rolls/combat.mjs";
 import { useAbility } from "./rolls/abilities.mjs";
 import { recover, inspire, tactics, usePlotPoint, rollCrisis, endScene, newEdition, interlude, editorState, setEditorState, DEFAULT_EDITOR_STATE } from "./rolls/actions.mjs";
 
@@ -56,7 +56,7 @@ Hooks.once("init", () => {
 
   game.jlu = {
     config: JLU,
-    rollTest, performAttack, abilityTest, useAbility, unarmedAttack, weaponAttack, threatAttack,
+    rollTest, performAttack, abilityTest, opposedTest, useAbility, unarmedAttack, weaponAttack, threatAttack,
     recover, inspire, tactics, usePlotPoint, rollCrisis, endScene, newEdition, interlude, editorState, setEditorState,
     CharacterCreator, EditorPanel,
     openChargen: actor => new CharacterCreator({ actor }).render(true),
