@@ -1,0 +1,219 @@
+<div class="jlu-chargen">
+  <nav class="steps">
+    {{#each steps}}<a class="step {{#if active}}active{{/if}} {{#if done}}done{{/if}}" data-action="goto" data-i="{{i}}"><span class="n">{{i}}</span> {{label}}</a>{{/each}}
+  </nav>
+  <div class="paxbar {{#if (lt pax.remaining 0)}}over{{/if}}">
+    <div class="fill" style="width: {{paxPct}}%"></div>
+    <span>PAX {{pax.spent}} / {{pax.available}} — restam <b>{{pax.remaining}}</b>
+      <small>(Atributos {{pax.attributes}} · Poderes {{pax.powers}} · Conhecimentos {{pax.knowledges}} · Traços {{pax.traits}} · Determinação {{pax.determination}} · Equip. {{pax.equipment}})</small></span>
+  </div>
+
+  <section class="pane">
+    {{#if is.s0}}
+    <h2>1. Conceito e Tier</h2>
+    <p class="hint">Defina quem é o Herói e em que ponto da carreira ele começa. O Tier determina PAX, Determinação base, Defesa, bônus de Ataque, Dado de Dano e os limites de Atributos e Poderes.</p>
+    <div class="grid-2">
+      <div class="form-group"><label>Nome heroico</label><input type="text" data-field="name" value="{{st.name}}"></div>
+      <div class="form-group"><label>Identidade civil</label><input type="text" data-field="realName" value="{{st.realName}}"></div>
+      <div class="form-group"><label>Codinome / Alcunha</label><input type="text" data-field="alias" value="{{st.alias}}"></div>
+      <div class="form-group"><label>Conceito</label><input type="text" data-field="concept" value="{{st.concept}}"></div>
+      <div class="form-group"><label>Identidade</label><select data-field="identity">{{selectOptions identities selected=st.identity}}</select></div>
+    </div>
+    <table class="tiers">
+      <thead><tr><th></th><th>Tier</th><th>PAX</th><th>Determinação</th><th>Defesa</th><th>Ataque</th><th>Dado</th><th>Atributo máx.</th><th>Poder máx.</th></tr></thead>
+      <tbody>
+        {{#each tiers}}
+        <tr class="{{#if selected}}selected{{/if}}"><td><input type="radio" name="tier" data-field="tier" value="{{k}}" {{#if selected}}checked{{/if}}></td>
+          <td><b>{{k}}</b> {{name}}</td><td>{{pax}}</td><td>{{det}}</td><td>{{def}}</td><td>+{{atk}}</td><td>{{die}}</td><td>+{{attrCap}}</td><td>{{capLabel}}</td></tr>
+        {{/each}}
+      </tbody>
+    </table>
+    {{/if}}
+
+    {{#if is.s1}}
+    <h2>2. Origem</h2>
+    <p class="hint">A Origem define o Kit de Poderes: Poderes do Kit chegam ao limite do Tier e um deles recebe 1 Grau grátis; os demais custam o dobro e ficam 1 Grau abaixo.</p>
+    <div class="cards">
+      {{#each origins}}
+      <a class="card {{#if selected}}selected{{/if}}" data-action="pickOrigin" data-id="{{id}}"><img src="{{img}}" alt=""><b>{{name}}</b><small>{{summary}}</small></a>
+      {{/each}}
+    </div>
+    {{#if origin}}
+    <div class="detail">
+      <h3>{{origin.name}}</h3>
+      <p><b>Kit:</b> {{origin.kit}}{{#if origin.kitOnly}} <span class="tag warn">só Poderes do Kit</span>{{/if}}{{#if origin.metaLimit}} <span class="tag warn">só 1 Poder no limite; Limitação obrigatória</span>{{/if}}</p>
+      <ul class="features">{{#each origin.features}}<li><b>{{name}}:</b> {{description}}</li>{{/each}}</ul>
+      {{#each origin.choices}}
+      <div class="form-group"><label>{{label}}</label><select data-field="originSel.{{key}}"><option value="">—</option>{{#each opts}}<option value="{{v}}" {{#if sel}}selected{{/if}}>{{label}}</option>{{/each}}</select></div>
+      {{/each}}
+      {{#each origin.textChoices}}
+      <div class="form-group"><label>{{label}}</label><input type="text" data-field="originSel.{{key}}" value="{{value}}"></div>
+      {{/each}}
+    </div>
+    {{/if}}
+    {{/if}}
+
+    {{#if is.s2}}
+    <h2>3. Arquétipo</h2>
+    <p class="hint">O Arquétipo dá habilidades ({{archNeed}} neste Tier: 2 no D, +1 no B, +1 no S) e uma Limitação própria.</p>
+    <div class="cards">
+      {{#each archetypes}}
+      <a class="card {{#if selected}}selected{{/if}}" data-action="pickArchetype" data-id="{{id}}"><img src="{{img}}" alt=""><b>{{name}}</b><small>{{summary}}</small></a>
+      {{/each}}
+    </div>
+    {{#if archetype}}
+    <div class="detail">
+      <h3>{{archetype.name}} <small>({{archCount}}/{{archNeed}})</small></h3>
+      <p class="limitation"><b>Limitação — {{archetype.limitation.name}}:</b> {{archetype.limitation.description}}</p>
+      <ul class="checklist">
+        {{#each archetype.abilities}}
+        <li class="{{#if checked}}checked{{/if}}"><a data-action="archAbility" data-key="{{key}}"><i class="fa-regular {{#if checked}}fa-square-check{{else}}fa-square{{/if}}"></i> <b>{{name}}</b></a> <small>{{frequency}}</small><div class="desc">{{description}}</div></li>
+        {{/each}}
+      </ul>
+      {{#each archetype.choices}}
+      <div class="form-group"><label>{{label}}</label><select data-field="archetypeChoices.{{key}}"><option value="">—</option>{{#each opts}}<option value="{{v}}" {{#if sel}}selected{{/if}}>{{label}}</option>{{/each}}</select></div>
+      {{/each}}
+    </div>
+    {{/if}}
+    {{/if}}
+
+    {{#if is.s3}}
+    <h2>4. Atributos</h2>
+    <p class="hint">Todos começam em 0 e sobem de 3 em 3 (5 PAX por +3). Limite de compra no Tier {{st.tier}}: +{{tier.attrCap}} (Poderes podem exceder).</p>
+    <ul class="attr-buy">
+      {{#each attributes}}
+      <li><span class="label">{{label}}</span>
+        <a data-action="attr" data-k="{{k}}" data-d="-1"><i class="fa-solid fa-minus"></i></a>
+        <b>{{value}}</b>
+        <a data-action="attr" data-k="{{k}}" data-d="1" class="{{#if atCap}}disabled{{/if}}"><i class="fa-solid fa-plus"></i></a>
+        <span class="total">total {{total}}</span><span class="cost">{{cost}} PAX</span></li>
+      {{/each}}
+    </ul>
+    <div class="stats">
+      <div class="stat"><label>Determinação</label><b>{{derivedStats.det}}</b><small>base + Espírito + Resistência</small></div>
+      <div class="stat"><label>Defesa</label><b>{{derivedStats.def}}</b></div>
+      <div class="stat"><label>Iniciativa</label><b>{{derivedStats.init}}</b></div>
+      <div class="stat"><label>Ataque</label><b>+{{derivedStats.atk}}</b></div>
+      <div class="stat"><label>RD</label><b>{{derivedStats.rd}}</b></div>
+    </div>
+    {{/if}}
+
+    {{#if is.s4}}
+    <h2>5. Poderes</h2>
+    <div class="grid-2 powers-step">
+      <div>
+        <div class="filters">
+          <select data-field="powerFilter">{{selectOptions powerFilters selected=st.powerFilter}}</select>
+          <select data-field="powerCat">{{selectOptions categories selected=st.powerCat}}</select>
+          <input type="search" data-search placeholder="Buscar…" value="{{st.powerSearch}}">
+        </div>
+        <ul class="pick-list">
+          {{#each availablePowers}}
+          <li><a data-action="addPower" data-id="{{id}}" title="Adicionar"><i class="fa-solid fa-circle-plus"></i></a>
+            <b>{{name}}</b> <small>{{cat}} · {{cost}} PAX/Grau</small>{{#unless kit}} <span class="tag warn">fora do Kit</span>{{/unless}}
+            <div class="desc">{{summary}}</div></li>
+          {{else}}<li class="empty">Nenhum Poder disponível com estes filtros.</li>{{/each}}
+        </ul>
+      </div>
+      <div>
+        <h3>Escolhidos</h3>
+        {{#if grantedPowers.length}}<p class="hint">Concedidos pela Origem: {{#each grantedPowers}}{{this}}{{#unless @last}}, {{/unless}}{{/each}}</p>{{/if}}
+        {{#if kitFreeOptions.length}}
+        <div class="form-group"><label>1 Grau grátis (Kit)</label><select data-field="freeKitPower"><option value="">—</option>{{#each kitFreeOptions}}<option value="{{key}}" {{#if sel}}selected{{/if}}>{{name}}</option>{{/each}}</select></div>
+        {{/if}}
+        {{#each chosenPowers}}
+        <div class="chosen-power">
+          <div class="head"><b>{{name}}</b>{{#unless kit}} <span class="tag warn">fora do Kit</span>{{/unless}}{{#if granted}} <span class="tag">+ Origem</span>{{/if}}
+            <span class="grade"><a data-action="powerGrade" data-i="{{i}}" data-d="-1"><i class="fa-solid fa-minus"></i></a> G{{grade}}/{{cap}} <a data-action="powerGrade" data-i="{{i}}" data-d="1"><i class="fa-solid fa-plus"></i></a></span>
+            <span class="cost">{{cost}} PAX</span>
+            <a data-action="removePower" data-i="{{i}}"><i class="fa-solid fa-trash"></i></a></div>
+          {{#each choices}}<div class="form-group"><label>{{label}}</label><select data-field="powers.{{../i}}.selections.{{key}}"><option value="">—</option>{{#each opts}}<option value="{{v}}" {{#if sel}}selected{{/if}}>{{label}}</option>{{/each}}</select></div>{{/each}}
+          <label class="chk"><input type="checkbox" data-field="powers.{{i}}.limited" {{#if limited}}checked{{/if}}> Limitação de Poder (−1 PAX/Grau, regra opcional)</label>
+          {{#if techniques}}<div class="form-group"><label>Treinamento Adicional (3 PAX cada)</label><input type="number" min="0" data-field="powers.{{i}}.extraTechniques" value="{{extraTechniques}}"></div>{{/if}}
+          {{#if selectable}}
+          <p><b>{{selectLabel}}</b></p>
+          <ul class="checklist">
+            {{#each options}}<li class="{{#if checked}}checked{{/if}}"><a data-action="powerSelect" data-i="{{../i}}" data-ability="{{id}}"><i class="fa-regular {{#if checked}}fa-square-check{{else}}fa-square{{/if}}"></i> G{{grade}} <b>{{name}}</b>{{#if passive}} <small>(passiva)</small>{{/if}}</a><div class="desc">{{{description}}}</div></li>{{/each}}
+          </ul>
+          {{/if}}
+        </div>
+        {{else}}<p class="empty">Nenhum Poder escolhido.</p>{{/each}}
+      </div>
+    </div>
+    {{/if}}
+
+    {{#if is.s5}}
+    <h2>6. Conhecimentos, Traços, Limitações e Equipamento</h2>
+    {{#if originFreebies.length}}<p class="hint">Da Origem: {{#each originFreebies}}{{this}}{{#unless @last}}; {{/unless}}{{/each}}</p>{{/if}}
+    <div class="grid-2">
+      <div>
+        <h3>Conhecimentos (4 PAX)</h3>
+        <ul class="checklist">
+          {{#each knowledges}}
+          <li class="{{#if checked}}checked{{/if}}"><a data-action="toggleList" data-list="knowledges" data-id="{{id}}"><i class="fa-regular {{#if checked}}fa-square-check{{else}}fa-square{{/if}}"></i> <b>{{name}}</b></a>{{#if free}} <span class="tag">grátis</span>{{/if}}
+            {{#if specialty}}{{#if checked}}<input type="text" data-field="specialty.{{id}}" value="{{specialtyText}}" placeholder="área">{{/if}}{{/if}}
+            <div class="desc">{{summary}}</div></li>
+          {{/each}}
+        </ul>
+        <h3>Determinação extra</h3>
+        <p><a data-action="det" data-d="-1"><i class="fa-solid fa-minus"></i></a> <b>+{{detBought}}</b> <a data-action="det" data-d="1"><i class="fa-solid fa-plus"></i></a> <small>(2 PAX cada)</small></p>
+        <h3>Equipamento</h3>
+        <ul class="checklist">
+          {{#each equipment}}
+          <li class="{{#if checked}}checked{{/if}}"><a data-action="toggleList" data-list="equipment" data-id="{{id}}"><i class="fa-regular {{#if checked}}fa-square-check{{else}}fa-square{{/if}}"></i> <b>{{name}}</b></a> <small>{{kind}} · {{cost}} PAX</small><div class="desc">{{summary}}</div></li>
+          {{/each}}
+        </ul>
+      </div>
+      <div>
+        {{#each traitGroups}}
+        <h3>Traços {{label}}</h3>
+        <ul class="checklist">
+          {{#each list}}
+          <li class="{{#if checked}}checked{{/if}}"><a data-action="toggleList" data-list="traits" data-id="{{id}}"><i class="fa-regular {{#if checked}}fa-square-check{{else}}fa-square{{/if}}"></i> <b>{{name}}</b></a>{{#if free}} <span class="tag">grátis</span>{{/if}}{{#if prereq}} <small class="prereq">pré-req.: {{prereq}}</small>{{/if}}<div class="desc">{{summary}}</div></li>
+          {{/each}}
+        </ul>
+        {{/each}}
+        <h3>Limitações (0 PAX)</h3>
+        <ul class="checklist">
+          {{#each limitations}}
+          <li class="{{#if checked}}checked{{/if}}"><a data-action="toggleList" data-list="limitations" data-id="{{id}}"><i class="fa-regular {{#if checked}}fa-square-check{{else}}fa-square{{/if}}"></i> <b>{{name}}</b></a><div class="desc">{{summary}}</div></li>
+          {{/each}}
+        </ul>
+      </div>
+    </div>
+    {{/if}}
+
+    {{#if is.s6}}
+    <h2>7. Revisão</h2>
+    <div class="grid-2">
+      <div>
+        <h3>{{st.name}} <small>Tier {{st.tier}}</small></h3>
+        <div class="stats">
+          <div class="stat"><label>Determinação</label><b>{{derivedStats.det}}</b></div>
+          <div class="stat"><label>Defesa</label><b>{{derivedStats.def}}</b></div>
+          <div class="stat"><label>Iniciativa</label><b>{{derivedStats.init}}</b></div>
+          <div class="stat"><label>Ataque</label><b>+{{derivedStats.atk}}</b></div>
+          <div class="stat"><label>RD</label><b>{{derivedStats.rd}}</b></div>
+        </div>
+        <ul class="review">{{#each review}}<li><small>{{type}}</small> <b>{{name}}</b> {{extra}}</li>{{/each}}</ul>
+      </div>
+      <div>
+        {{#if issues.length}}
+        <h3 class="warn"><i class="fa-solid fa-triangle-exclamation"></i> Pendências</h3>
+        <ul class="issues">{{#each issues}}<li>{{this}}</li>{{/each}}</ul>
+        {{else}}
+        <h3 class="ok"><i class="fa-solid fa-circle-check"></i> Tudo certo!</h3>
+        {{/if}}
+        <p class="hint">Pontos de Roteiro começam em 0 a cada Edição. Ao final, a Determinação é preenchida.</p>
+      </div>
+    </div>
+    {{/if}}
+  </section>
+
+  <footer class="nav">
+    <button type="button" data-action="prev" {{#if first}}disabled{{/if}}><i class="fa-solid fa-arrow-left"></i> Voltar</button>
+    <span class="step-label">{{stepLabel}}</span>
+    {{#if last}}<button type="button" class="primary" data-action="finish"><i class="fa-solid fa-check"></i> Criar Herói</button>
+    {{else}}<button type="button" class="primary" data-action="next">Avançar <i class="fa-solid fa-arrow-right"></i></button>{{/if}}
+  </footer>
+</div>

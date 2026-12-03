@@ -1,0 +1,23 @@
+<section class="tab gear {{tabs.gear.cssClass}}" data-group="primary" data-tab="gear">
+  <div class="buttons"><button type="button" data-action="openPack" data-pack="equipamentos"><i class="fa-solid fa-book-atlas"></i> Compêndio de Equipamentos</button></div>
+  <table class="gear-table">
+    <thead><tr><th></th><th>Item</th><th>Tipo</th><th>PAX</th><th>Usos</th><th></th></tr></thead>
+    <tbody>
+      {{#each equipment}}
+      <tr data-item-id="{{id}}">
+        <td>{{#if (or (eq kindKey "armor") (eq kindKey "weapon"))}}<input type="checkbox" data-action="equip" {{#if equipped}}checked{{/if}} title="Equipado">{{/if}}</td>
+        <td class="name">{{name}}</td>
+        <td>{{kind}}</td>
+        <td>{{cost}}</td>
+        <td>{{#if uses}}<a data-action="gadgetUses" data-d="-1"><i class="fa-solid fa-minus"></i></a> {{uses.value}}/{{uses.max}} <a data-action="gadgetUses" data-d="1"><i class="fa-solid fa-plus"></i></a>{{/if}}</td>
+        <td class="controls">
+          {{#if weapon}}<button type="button" data-action="weapon"><i class="fa-solid fa-crosshairs"></i> Atacar</button>{{/if}}
+          {{#if usable}}<button type="button" data-action="useAbility" data-item-id="{{id}}">Usar</button>{{/if}}
+          <a data-action="chatItem"><i class="fa-solid fa-comment"></i></a><a data-action="editItem"><i class="fa-solid fa-pen"></i></a><a data-action="deleteItem"><i class="fa-solid fa-trash"></i></a>
+        </td>
+      </tr>
+      {{else}}<tr><td colspan="6" class="empty">Nenhum equipamento.</td></tr>{{/each}}
+    </tbody>
+  </table>
+  <p class="hint">Só uma armadura por vez (não combina com Exoesqueleto). Apetrechos têm 3 usos por Edição; cada uso custa uma Ação.</p>
+</section>

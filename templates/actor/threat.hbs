@@ -1,0 +1,102 @@
+<section class="jlu-threat">
+  <header class="jlu-header">
+    <img class="portrait" src="{{actor.img}}" data-edit="img" data-action="editImage" alt="">
+    <div class="identity">
+      <input class="name" type="text" name="name" value="{{actor.name}}">
+      <div class="row">
+        <select name="system.tier">{{selectOptions tierOptions selected=system.tier}}</select>
+        <a data-action="applyTier" title="Aplicar valores base do Tier"><i class="fa-solid fa-table"></i></a>
+        <label>Origem</label><input type="text" name="system.origin" value="{{system.origin}}">
+        {{#if system.villain}}<span class="tag lethal">Vilão</span>{{/if}}
+      </div>
+    </div>
+  </header>
+  <div class="body">
+    <div class="archetypes">
+      {{#each archetypeList}}<label class="chk"><input type="checkbox" data-archetype="{{k}}" {{#if checked}}checked{{/if}}> {{label}}</label>{{/each}}
+    </div>
+
+    <div class="grid-2">
+      <div>
+        <div class="stats">
+          <div class="stat"><label>Determinação</label>
+            <div class="det"><a data-action="det" data-d="-1"><i class="fa-solid fa-minus"></i></a>
+              <input type="number" name="system.determination.value" value="{{system.determination.value}}"> / <input type="number" name="system.determination.max" value="{{system.determination.max}}">
+              <a data-action="det" data-d="1"><i class="fa-solid fa-plus"></i></a></div>
+            <div class="bar"><div class="fill" style="width: {{detPct}}%"></div></div></div>
+          <div class="stat"><label>Defesa</label><input type="number" name="system.defense" value="{{system.defense}}"></div>
+          <div class="stat"><label>RD</label><input type="number" name="system.rd" value="{{system.rd}}"></div>
+          <div class="stat"><label>Iniciativa</label><input type="number" name="system.initiative" value="{{system.initiative}}"></div>
+        </div>
+        <ul class="attributes">
+          {{#each attributes}}
+          <li><a class="roll" data-action="rollAttr" data-attr="{{key}}"><i class="fa-solid fa-dice-d20"></i></a><span class="label">{{label}}</span>
+            <input type="number" name="system.attributes.{{key}}.value" value="{{value}}"></li>
+          {{/each}}
+        </ul>
+      </div>
+      <div>
+        <h3>Condições
+          {{#unless system.minion}}<small><input type="number" min="1" max="10" name="system.conditionBoxes" value="{{system.conditionBoxes}}" style="width:3em"> caixas</small>
+          {{#if system.villain}}<a data-action="villainBoxes" title="2 + 1 por Herói (máx. 10)"><i class="fa-solid fa-users"></i></a>{{/if}}{{/unless}}</h3>
+        <div class="conditions">
+          {{#each conditions}}<a class="box {{kind}} {{#if checked}}checked{{/if}}" data-action="condition" data-i="{{i}}">{{label}}</a>{{/each}}
+        </div>
+        <h3>Status</h3>
+        <div class="statuses">
+          {{#each statuses}}<a class="status {{#if active}}active{{/if}}" data-action="status" data-id="{{id}}" data-tooltip="{{hint}}"><img src="{{img}}" alt=""> {{label}}</a>{{/each}}
+        </div>
+      </div>
+    </div>
+
+    <h3>Ataques <a data-action="addAttack"><i class="fa-solid fa-plus"></i></a></h3>
+    <table class="attacks">
+      <thead><tr><th></th><th>Nome</th><th>Bônus</th><th>Dano</th><th>Alcance</th><th>Tipo</th><th>Nota</th><th></th></tr></thead>
+      <tbody>
+      {{#each system.attacks}}
+      <tr>
+        <td><button type="button" data-action="attack" data-i="{{@index}}"><i class="fa-solid fa-crosshairs"></i></button></td>
+        <td><input type="text" name="system.attacks.{{@index}}.name" value="{{name}}"></td>
+        <td><input type="number" name="system.attacks.{{@index}}.bonus" value="{{bonus}}" style="width:3.5em"></td>
+        <td><input type="text" name="system.attacks.{{@index}}.damage" value="{{damage}}" style="width:6em"></td>
+        <td><select name="system.attacks.{{@index}}.range">{{selectOptions ../ranges selected=range}}</select></td>
+        <td><select name="system.attacks.{{@index}}.type">{{selectOptions ../damageTypes selected=type}}</select></td>
+        <td><input type="text" name="system.attacks.{{@index}}.note" value="{{note}}"></td>
+        <td><a data-action="delAttack" data-i="{{@index}}"><i class="fa-solid fa-trash"></i></a></td>
+      </tr>
+      {{/each}}
+      </tbody>
+    </table>
+
+    {{#if tactics.length}}
+    <h3>Táticas Vilanescas <small>(Pontos de Edição: {{editionPoints}}; até Tier vezes por Cena)</small></h3>
+    <div class="buttons wrap">{{#each tactics}}<button type="button" data-action="tactic" data-i="{{@index}}" data-tooltip="{{text}}">{{name}}</button>{{/each}}</div>
+    {{/if}}
+
+    <h3>Habilidades de Arquétipo</h3>
+    <ul class="specials">
+      {{#each archetypeSpecials}}<li><a data-action="special" data-name="{{name}}" data-text="{{text}}"><i class="fa-solid fa-comment"></i></a> <b>{{name}}</b> <small>({{from}})</small>: {{text}}</li>{{/each}}
+    </ul>
+
+    <h3>Habilidades Especiais <a data-action="addSpecial"><i class="fa-solid fa-plus"></i></a></h3>
+    <ul class="specials">
+      {{#each system.specials}}
+      <li><a data-action="special" data-from="own" data-i="{{@index}}"><i class="fa-solid fa-comment"></i></a>
+        <input type="text" name="system.specials.{{@index}}.name" value="{{name}}">
+        <textarea name="system.specials.{{@index}}.text" rows="2">{{text}}</textarea>
+        <a data-action="delSpecial" data-i="{{@index}}"><i class="fa-solid fa-trash"></i></a></li>
+      {{/each}}
+    </ul>
+
+    <div class="grid-2">
+      <div class="form-group stacked"><label>Poderes</label><textarea name="system.powers" rows="3">{{system.powers}}</textarea></div>
+      <div class="form-group stacked"><label>Conhecimentos / Traços</label><textarea name="system.knowledge" rows="3">{{system.knowledge}}</textarea></div>
+      <div class="form-group stacked"><label>Equipamento</label><textarea name="system.equipment" rows="2">{{system.equipment}}</textarea></div>
+      <div class="form-group stacked"><label>Limitações</label><textarea name="system.limitations" rows="2">{{system.limitations}}</textarea></div>
+      <div class="form-group stacked"><label>Protocolo</label><textarea name="system.protocol" rows="3">{{system.protocol}}</textarea></div>
+      <div class="form-group stacked"><label>Plano de Contingência</label><textarea name="system.contingency" rows="3">{{system.contingency}}</textarea></div>
+    </div>
+    <h3>Notas</h3>
+    {{formInput notesField value=system.notes enriched=notesHTML name="system.notes" toggled=true}}
+  </div>
+</section>

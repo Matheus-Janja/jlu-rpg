@@ -1,0 +1,39 @@
+<section class="tab powers {{tabs.powers.cssClass}}" data-group="primary" data-tab="powers">
+  <div class="buttons"><button type="button" data-action="openPack" data-pack="poderes"><i class="fa-solid fa-book-atlas"></i> Compêndio de Poderes</button></div>
+  {{#each powerGroups}}
+  <h3>{{label}}</h3>
+  {{#each powers}}
+  <div class="power" data-item-id="{{id}}">
+    <div class="power-head">
+      <img src="{{img}}" alt="">
+      <span class="name">{{name}}</span>
+      {{#unless inKit}}<span class="tag warn" title="Fora do Kit: custo dobrado e Grau máximo reduzido">fora do Kit</span>{{/unless}}
+      {{#if granted}}<span class="tag">concedido</span>{{/if}}
+      <span class="grade"><a data-action="grade" data-d="-1"><i class="fa-solid fa-minus"></i></a> Grau <b>{{grade}}</b>/{{cap}} <a data-action="grade" data-d="1"><i class="fa-solid fa-plus"></i></a></span>
+      <span class="cost">{{cost}} PAX{{#if freeGrades}} ({{freeGrades}} grátis){{/if}}</span>
+      {{#if resource}}<span class="resource">{{resource.label}}: <a data-action="resource" data-d="-1"><i class="fa-solid fa-minus"></i></a> {{resource.value}} <a data-action="resource" data-d="1"><i class="fa-solid fa-plus"></i></a></span>{{/if}}
+      <a data-action="chatItem" title="Mostrar no chat"><i class="fa-solid fa-comment"></i></a>
+      <a data-action="editItem" title="Editar"><i class="fa-solid fa-pen"></i></a>
+      <a data-action="deleteItem" title="Remover"><i class="fa-solid fa-trash"></i></a>
+    </div>
+    <ul class="abilities">
+      {{#each abilities}}
+      <li class="ability {{#if passive}}passive{{/if}} {{#unless active}}inactive{{/unless}}" data-drag-ability data-item-id="{{../id}}" data-ability-id="{{id}}">
+        {{#if selectable}}<input type="checkbox" data-action="toggleSelect" data-ability-id="{{id}}" {{#if selected}}checked{{/if}} title="{{#if technique}}Técnica escolhida{{else}}Melhoria escolhida{{/if}}">{{/if}}
+        <span class="g">G{{grade}}</span>
+        <span class="name">{{name}}</span>
+        <span class="meta">{{activation}}{{#if cost}} · {{cost}} Det.{{/if}}{{#if costNote}} · {{costNote}}{{/if}}</span>
+        {{#if attack}}<i class="fa-solid fa-crosshairs auto" title="Ataque automatizado"></i>{{/if}}
+        {{#if test}}<i class="fa-solid fa-scale-balanced auto" title="Teste automatizado"></i>{{/if}}
+        {{#unless passive}}{{#if active}}<button type="button" data-action="useAbility" data-item-id="{{../id}}" data-ability-id="{{id}}">Usar</button>{{/if}}{{/unless}}
+        <details><summary></summary><div class="desc">{{{description}}}</div></details>
+      </li>
+      {{/each}}
+      {{#if locked}}<li class="locked"><small>{{locked}} habilidade(s) de Grau superior.</small></li>{{/if}}
+    </ul>
+  </div>
+  {{/each}}
+  {{else}}
+  <p class="empty">Nenhum Poder. Use a Criação Guiada ou arraste Poderes do compêndio.</p>
+  {{/each}}
+</section>

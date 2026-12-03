@@ -1,0 +1,10 @@
+<section class="tab bio {{tabs.bio.cssClass}}" data-group="primary" data-tab="bio">
+  <div class="grid-2">
+    <div class="form-group"><label>Codinome</label><input type="text" name="system.details.alias" value="{{system.details.alias}}"></div>
+    <div class="form-group"><label>Conceito</label><input type="text" name="system.details.concept" value="{{system.details.concept}}"></div>
+    <div class="form-group"><label>Motivação</label><input type="text" name="system.details.motivation" value="{{system.details.motivation}}"></div>
+    <div class="form-group"><label>Base de Operações</label><input type="text" name="system.details.base" value="{{system.details.base}}"></div>
+  </div>
+  <h3>História</h3>
+  {{formInput biographyField value=system.details.biography enriched=biography name="system.details.biography" toggled=true}}
+</section>

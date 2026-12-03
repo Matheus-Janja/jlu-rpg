@@ -1,0 +1,62 @@
+<section class="jlu-editor">
+  <div class="row">
+    <div class="box"><label>Edição</label><input type="number" data-field="edition" value="{{st.edition}}" {{#unless isGM}}disabled{{/unless}}></div>
+    <div class="box"><label>Cena</label>
+      <select data-field="sceneType" {{#unless isGM}}disabled{{/unless}}>{{selectOptions sceneTypes selected=st.sceneType}}</select></div>
+    <div class="box"><label>Tensão padrão</label>
+      <select data-field="tensionLevel" {{#unless isGM}}disabled{{/unless}}>{{selectOptions tensionLevels selected=st.tensionLevel}}</select></div>
+  </div>
+
+  <h3>Pontos de Roteiro e Edição</h3>
+  <div class="row">
+    <div class="box"><label>PR usados na Edição</label>
+      <div class="counter">{{#if isGM}}<a data-action="plot" data-d="-1"><i class="fa-solid fa-minus"></i></a>{{/if}}<b>{{st.plotSpent}}</b>{{#if isGM}}<a data-action="plot" data-d="1"><i class="fa-solid fa-plus"></i></a>{{/if}}</div></div>
+    <div class="box"><label>Pontos de Edição (máx. {{players}})</label>
+      <div class="counter">{{#if isGM}}<a data-action="pe" data-d="-1"><i class="fa-solid fa-minus"></i></a>{{/if}}<b>{{st.editionPoints}}</b>{{#if isGM}}<a data-action="pe" data-d="1"><i class="fa-solid fa-plus"></i></a>{{/if}}</div></div>
+  </div>
+  {{#if isGM}}
+  <div class="buttons wrap">
+    <button type="button" data-action="pe" data-d="-1" data-label="Pitaco do Editor">Pitaco do Editor</button>
+    <button type="button" data-action="pe" data-d="-1" data-label="Contramedida">Contramedida</button>
+    <button type="button" data-action="pe" data-d="-1" data-label="Revelação Chocante (Atordoado até o fim da próxima Rodada)">Revelação Chocante</button>
+    <button type="button" data-action="pe" data-d="-1" data-label="Monólogo Vilanesco (recupera toda a Determinação)">Monólogo Vilanesco</button>
+    <button type="button" data-action="pe" data-d="-1" data-label="Tática Vilanesca">Tática Vilanesca</button>
+  </div>
+  {{/if}}
+
+  <h3>Dado de Crise {{#if st.crisisLocked}}<span class="tag lethal">rolado — PR bloqueados</span>{{/if}}</h3>
+  {{#if isGM}}
+  <div class="buttons">
+    <button type="button" data-action="crisisCheck"><i class="fa-solid fa-dice-six"></i> Checar (1d6 ≤ PR)</button>
+    <button type="button" data-action="crisis"><i class="fa-solid fa-dice-d20"></i> Rolar na tabela</button>
+    {{#if st.crisisLocked}}<button type="button" data-action="unlock">Desbloquear PR</button>{{/if}}
+  </div>
+  {{/if}}
+
+  <h3>Relógios do Juízo Final {{#if isGM}}<a data-action="addClock" title="Novo relógio"><i class="fa-solid fa-plus"></i></a>{{/if}}</h3>
+  <ul class="clocks">
+    {{#each clocks}}
+    <li><span class="name">{{name}}</span>
+      <span class="segments">{{#each segments}}<i class="seg {{#if filled}}filled{{/if}}"></i>{{/each}}</span>
+      <span>{{value}}/{{max}}</span>
+      {{#if ../isGM}}<a data-action="clock" data-i="{{i}}" data-d="-1"><i class="fa-solid fa-minus"></i></a><a data-action="clock" data-i="{{i}}" data-d="1"><i class="fa-solid fa-plus"></i></a><a data-action="delClock" data-i="{{i}}"><i class="fa-solid fa-trash"></i></a>{{/if}}
+    </li>
+    {{else}}<li class="empty">Nenhum relógio ativo.</li>{{/each}}
+  </ul>
+
+  <h3>Integridade</h3>
+  <div class="row integrity">
+    <input type="text" data-field="integrity.name" value="{{st.integrity.name}}" {{#unless isGM}}disabled{{/unless}}>
+    {{#if isGM}}<a data-action="integrity" data-d="-1"><i class="fa-solid fa-minus"></i></a>{{/if}}
+    <b>{{st.integrity.value}}</b> <span>{{integrityLabel}}</span>
+    {{#if isGM}}<a data-action="integrity" data-d="1"><i class="fa-solid fa-plus"></i></a>{{/if}}
+  </div>
+  <div class="bar"><div class="fill" style="width: {{integrityPct}}%"></div></div>
+
+  {{#if isGM}}
+  <div class="buttons big">
+    <button type="button" data-action="endScene"><i class="fa-solid fa-flag-checkered"></i> Encerrar Cena</button>
+    <button type="button" data-action="newEdition"><i class="fa-solid fa-book-open"></i> Nova Edição</button>
+  </div>
+  {{/if}}
+</section>

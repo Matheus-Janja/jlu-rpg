@@ -1,0 +1,27 @@
+<section class="jlu-catastrophe">
+  <header class="jlu-header">
+    <img class="portrait" src="{{actor.img}}" data-edit="img" data-action="editImage" alt="">
+    <div class="identity">
+      <input class="name" type="text" name="name" value="{{actor.name}}">
+      <div class="row"><select name="system.tier">{{selectOptions tierOptions selected=system.tier}}</select></div>
+    </div>
+  </header>
+  <div class="stats">
+    <div class="stat"><label>Número-Alvo</label><input type="number" name="system.target" value="{{system.target}}"><small>Tensão das Ações Heroicas</small></div>
+    <div class="stat"><label>Valor de Desastre</label>
+      <div class="det"><a data-action="disaster" data-d="-1" title="Desfazer"><i class="fa-solid fa-plus"></i></a>
+        <b>{{system.disaster.value}}</b> / <input type="number" name="system.disaster.max" value="{{system.disaster.max}}">
+        <a data-action="disaster" data-d="1" title="Sucesso (−1)"><i class="fa-solid fa-minus"></i></a>
+        <a data-action="disaster" data-d="3" title="Página Dupla (−3)">−3</a></div>
+      {{#if contained}}<small class="ok">Contida!</small>{{/if}}</div>
+    <div class="stat"><label>Impacto</label><input type="number" name="system.impact" value="{{system.impact}}"><small>Níveis de Integridade</small></div>
+  </div>
+  <h3>Relógio do Juízo Final</h3>
+  <div class="clock-line"><a data-action="clock" data-d="-1"><i class="fa-solid fa-minus"></i></a>
+    <span class="segments">{{#each segments}}<i class="seg {{#if filled}}filled{{/if}}"></i>{{/each}}</span>
+    <a data-action="clock" data-d="1"><i class="fa-solid fa-plus"></i></a>
+    <input type="number" name="system.clock.max" value="{{system.clock.max}}" style="width:3em"> segmentos</div>
+  <p class="hint">Sucesso: −1 no Valor de Desastre (Página Dupla −3). Falhas avançam o Relógio (Corte Editorial: +2).</p>
+  <div class="form-group stacked"><label>Protocolo</label><textarea name="system.protocol" rows="3">{{system.protocol}}</textarea></div>
+  <div class="form-group stacked"><label>Plano de Contingência</label><textarea name="system.contingency" rows="3">{{system.contingency}}</textarea></div>
+</section>

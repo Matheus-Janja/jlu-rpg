@@ -1,0 +1,15 @@
+{
+  "name": "jlu-rpg",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Justice League Unlimited RPG system for Foundry VTT",
+  "scripts": {
+    "build:packs": "node tools/build-packs.mjs",
+    "test": "node tools/test-rules.mjs",
+    "build": "npm run build:packs"
+  },
+  "devDependencies": {
+    "@foundryvtt/foundryvtt-cli": "^3.0.5"
+  }
+}

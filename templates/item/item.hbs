@@ -1,0 +1,97 @@
+<section class="jlu-item">
+  <header class="jlu-header">
+    <img class="portrait small" src="{{item.img}}" data-edit="img" data-action="editImage" alt="">
+    <div class="identity">
+      <input class="name" type="text" name="name" value="{{item.name}}">
+      <div class="row"><span class="pill">{{localize (concat "TYPES.Item." item.type)}}</span><small>{{system.source}}</small></div>
+    </div>
+  </header>
+  <div class="body">
+    {{#if isType.power}}
+    <div class="grid-3">
+      <div class="form-group"><label>Categoria</label><select name="system.category">{{selectOptions categories selected=system.category}}</select></div>
+      <div class="form-group"><label>PAX por Grau</label><input type="number" name="system.costPerGrade" value="{{system.costPerGrade}}"></div>
+      <div class="form-group"><label>Grau</label><input type="number" min="0" name="system.grade" value="{{system.grade}}"></div>
+      <div class="form-group"><label>Graus grátis</label><input type="number" min="0" name="system.freeGrades" value="{{system.freeGrades}}"></div>
+      <div class="form-group"><label title="Regra opcional: −1 PAX por Grau (mín. 2)">Limitação de Poder</label><input type="checkbox" name="system.limited" {{checked system.limited}}></div>
+      <div class="form-group"><label title="Ignora a duplicação de custo fora do Kit">Liberado fora do Kit</label><input type="checkbox" name="system.outOfKitAllowed" {{checked system.outOfKitAllowed}}></div>
+      {{#if system.techniques}}<div class="form-group"><label title="3 PAX cada">Treinamento Adicional</label><input type="number" min="0" name="system.extraTechniques" value="{{system.extraTechniques}}"></div>{{/if}}
+    </div>
+    {{#if tierNote}}<p class="hint">{{tierNote}}</p>{{/if}}
+    {{/if}}
+
+    {{#if isType.knowledge}}
+    <div class="grid-3">
+      <div class="form-group"><label>Custo</label><input type="number" name="system.cost" value="{{system.cost}}"></div>
+      <div class="form-group"><label>Grátis</label><input type="checkbox" name="system.free" {{checked system.free}}></div>
+      {{#if system.specialty}}<div class="form-group"><label>Especialidade</label><input type="text" name="system.specialtyText" value="{{system.specialtyText}}"></div>{{/if}}
+    </div>
+    {{/if}}
+
+    {{#if isType.trait}}
+    <div class="grid-3">
+      <div class="form-group"><label>Tipo</label><select name="system.tier">{{selectOptions traitTiers selected=system.tier}}</select></div>
+      <div class="form-group"><label>Custo</label><input type="number" name="system.cost" value="{{system.cost}}"></div>
+      <div class="form-group"><label>Grátis</label><input type="checkbox" name="system.free" {{checked system.free}}></div>
+      <div class="form-group"><label>Escolha/Detalhe</label><input type="text" name="system.selection" value="{{system.selection}}"></div>
+    </div>
+    {{/if}}
+
+    {{#if isType.equipment}}
+    <div class="grid-3">
+      <div class="form-group"><label>Tipo</label><select name="system.kind">{{selectOptions kinds selected=system.kind}}</select></div>
+      <div class="form-group"><label>Custo (PAX)</label><input type="number" name="system.cost" value="{{system.cost}}"></div>
+      <div class="form-group"><label>Nome próprio</label><input type="text" name="system.label" value="{{system.label}}" placeholder="dê um nome à arma"></div>
+      <div class="form-group"><label>Equipado</label><input type="checkbox" name="system.equipped" {{checked system.equipped}}></div>
+      <div class="form-group"><label>Grátis</label><input type="checkbox" name="system.free" {{checked system.free}}></div>
+      {{#if system.uses.max}}<div class="form-group"><label>Usos</label><input type="number" name="system.uses.value" value="{{system.uses.value}}"> / <input type="number" name="system.uses.max" value="{{system.uses.max}}"></div>{{/if}}
+    </div>
+    {{#if (eq system.kind "weapon")}}
+    <div class="grid-3">
+      <div class="form-group"><label>Bônus de Ataque</label><input type="number" name="system.meta.atk" value="{{meta.atk}}"></div>
+      <div class="form-group"><label>Bônus de Dano</label><input type="number" name="system.meta.dmg" value="{{meta.dmg}}"></div>
+      <div class="form-group"><label>À distância</label><select name="system.meta.weaponType">{{selectOptions weaponTypes selected=meta.weaponType}}</select></div>
+    </div>
+    {{/if}}
+    {{/if}}
+
+    {{#if choices.length}}
+    <h3>Escolhas</h3>
+    <div class="grid-2">
+      {{#each choices}}
+      <div class="form-group"><label>{{label}}</label>
+        {{#if options}}<select name="system.selections.{{key}}"><option value="">—</option>{{selectOptions options selected=value}}</select>
+        {{else}}<input type="text" name="system.selections.{{key}}" value="{{value}}">{{/if}}</div>
+      {{/each}}
+    </div>
+    {{/if}}
+
+    {{#if isType.origin}}
+    <p><b>Kit de Poderes:</b> {{kit}}</p>
+    <ul class="features">{{#each system.features}}<li><b>{{name}}:</b> {{description}}</li>{{/each}}</ul>
+    {{/if}}
+
+    {{#if isType.archetype}}
+    <p class="limitation"><b>Limitação — {{system.limitation.name}}:</b> {{system.limitation.description}}</p>
+    {{/if}}
+
+    <h3>Descrição</h3>
+    {{formInput descriptionField value=system.description enriched=descriptionHTML name="system.description" toggled=true}}
+
+    {{#if abilities.length}}
+    <h3>Habilidades</h3>
+    <ul class="abilities">
+      {{#each abilities}}
+      <li class="ability">
+        {{#if grade}}<span class="g">G{{grade}}</span>{{/if}}
+        <span class="name">{{name}}</span>
+        <span class="meta">{{activation}}{{frequency}}{{#if cost}} · {{cost}} Det.{{/if}}{{#if costNote}} · {{costNote}}{{/if}}</span>
+        {{#if technique}}<span class="tag">Técnica</span>{{/if}}{{#if upgrade}}<span class="tag">Melhoria</span>{{/if}}
+        {{#if ../owned}}{{#unless passive}}<button type="button" data-action="useAbility" data-ability-id="{{id}}">Usar</button>{{/unless}}{{/if}}
+        <div class="desc">{{{description}}}</div>
+      </li>
+      {{/each}}
+    </ul>
+    {{/if}}
+  </div>
+</section>

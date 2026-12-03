@@ -1,0 +1,63 @@
+<section class="tab profile {{tabs.profile.cssClass}}" data-group="primary" data-tab="profile">
+  <div class="grid-2">
+    <div>
+      <h3>Origem {{#if origin}}<span data-item-id="{{origin.id}}"><a data-action="editItem"><i class="fa-solid fa-pen"></i></a></span>{{/if}}</h3>
+      {{#if origin}}
+      <p><b>{{origin.name}}</b> — <small>Kit: {{originKit}}</small></p>
+      <ul class="features">{{#each originFeatures}}<li><b>{{name}}:</b> {{description}}</li>{{/each}}</ul>
+      {{else}}<p class="empty">Sem Origem.</p>{{/if}}
+
+      <h3>Arquétipo {{#if archetype}}<span data-item-id="{{archetype.id}}"><a data-action="editItem"><i class="fa-solid fa-pen"></i></a></span>{{/if}}</h3>
+      {{#if archetype}}
+      <p><b>{{archetype.name}}</b> <small>({{archetypeNeed}} habilidades neste Tier)</small></p>
+      <p class="limitation"><b>Limitação — {{archetype.system.limitation.name}}:</b> {{archetype.system.limitation.description}}</p>
+      <ul class="abilities" data-item-id="{{archetype.id}}">
+        {{#each archetypeAbilities}}
+        <li class="ability {{#unless selected}}inactive{{/unless}}" data-drag-ability data-item-id="{{../archetype.id}}" data-ability-id="{{id}}">
+          <input type="checkbox" data-action="toggleSelect" data-ability-id="{{id}}" {{#if selected}}checked{{/if}} title="Habilidade escolhida">
+          <span class="name">{{name}}</span> <span class="meta">{{frequency}}</span>
+          {{#if selected}}{{#unless passive}}<button type="button" data-action="useAbility" data-item-id="{{../archetype.id}}" data-ability-id="{{id}}">Usar</button>{{/unless}}{{/if}}
+          <details><summary></summary><div class="desc">{{{description}}}</div></details>
+        </li>
+        {{/each}}
+      </ul>
+      {{else}}<p class="empty">Sem Arquétipo.</p>{{/if}}
+    </div>
+
+    <div>
+      <h3>Conhecimentos <a data-action="openPack" data-pack="conhecimentos"><i class="fa-solid fa-book-atlas"></i></a></h3>
+      {{#each knowledges}}
+      <div class="knowledge" data-item-id="{{id}}">
+        <div class="power-head"><span class="name">{{name}}{{#if specialtyText}} ({{specialtyText}}){{/if}}</span>{{#if free}}<span class="tag">grátis</span>{{/if}}
+          <a data-action="editItem"><i class="fa-solid fa-pen"></i></a><a data-action="deleteItem"><i class="fa-solid fa-trash"></i></a></div>
+        <ul class="abilities">
+          {{#each abilities}}
+          <li class="ability" data-drag-ability data-item-id="{{../id}}" data-ability-id="{{@index}}">
+            <span class="name">{{name}}</span> <span class="meta">{{frequency}}</span>
+            {{#if automated}}<button type="button" data-action="useAbility" data-item-id="{{../id}}" data-ability-id="{{@index}}">Usar</button>{{/if}}
+            <details><summary></summary><div class="desc">{{{description}}}</div></details>
+          </li>
+          {{/each}}
+        </ul>
+      </div>
+      {{else}}<p class="empty">Sem Conhecimentos (sem eles, não há Testes naquela área).</p>{{/each}}
+
+      <h3>Traços <a data-action="openPack" data-pack="tracos"><i class="fa-solid fa-book-atlas"></i></a></h3>
+      <ul class="items">
+        {{#each traits}}
+        <li data-item-id="{{id}}"><span class="name">{{name}}</span> <small>{{tier}} · {{cost}}</small>
+          {{#if usable}}<button type="button" data-action="useAbility" data-item-id="{{id}}">Usar</button>{{/if}}
+          <a data-action="chatItem"><i class="fa-solid fa-comment"></i></a><a data-action="editItem"><i class="fa-solid fa-pen"></i></a><a data-action="deleteItem"><i class="fa-solid fa-trash"></i></a></li>
+        {{else}}<li class="empty">Nenhum Traço.</li>{{/each}}
+      </ul>
+
+      <h3>Limitações</h3>
+      <ul class="items">
+        {{#each limitations}}
+        <li data-item-id="{{id}}"><span class="name">{{name}}</span>
+          <a data-action="chatItem"><i class="fa-solid fa-comment"></i></a><a data-action="editItem"><i class="fa-solid fa-pen"></i></a><a data-action="deleteItem"><i class="fa-solid fa-trash"></i></a></li>
+        {{else}}<li class="empty">Nenhuma Limitação.</li>{{/each}}
+      </ul>
+    </div>
+  </div>
+</section>

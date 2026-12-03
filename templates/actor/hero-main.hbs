@@ -1,0 +1,76 @@
+<section class="tab main {{tabs.main.cssClass}}" data-group="primary" data-tab="main">
+  <div class="grid-2">
+    <div>
+      <h3>Atributos <small>(comprados em +3; limite +{{tier.attrCap}})</small></h3>
+      <ul class="attributes">
+        {{#each attributes}}
+        <li>
+          <a class="roll" data-action="rollAttr" data-attr="{{key}}" title="Rolar {{label}}"><i class="fa-solid fa-dice-d20"></i></a>
+          <span class="label">{{label}}</span>
+          <input type="number" step="3" min="0" name="system.attributes.{{key}}.value" value="{{value}}">
+          <span class="total">{{#if bonus}}<b>{{total}}</b> <small>({{#if (gt bonus 0)}}+{{/if}}{{bonus}})</small>{{else}}{{total}}{{/if}}</span>
+        </li>
+        {{/each}}
+      </ul>
+
+      <h3>Combate</h3>
+      <div class="stats">
+        <div class="stat"><label>Defesa</label><b>{{derived.defense}}</b><small>Esquiva +{{system.attributes.agilidade.total}}{{#if derived.dodge}}+{{derived.dodge}}{{/if}} · Bloqueio +{{system.attributes.resistencia.total}}{{#if derived.block}}+{{derived.block}}{{/if}}</small></div>
+        <div class="stat"><label>RD</label><b>{{derived.rd}}</b></div>
+        <div class="stat"><label>Iniciativa</label><b>{{derived.initiative}}</b></div>
+        <div class="stat"><label>Ataque</label><b>+{{attackSummary.atk}}</b><small>Precisão + Tier</small></div>
+        <div class="stat"><label>Dado de Dano</label><b>{{attackSummary.die}}</b>{{#if (ne attackSummary.unarmedDie attackSummary.die)}}<small>desarmado {{attackSummary.unarmedDie}}</small>{{/if}}</div>
+        <div class="stat"><label>Ataques no Turno</label><b>{{system.combat.attacks}}</b><small>{{#if system.combat.reactionUsed}}Reação usada{{else}}Reação disponível{{/if}}</small></div>
+      </div>
+      <div class="buttons wrap">
+        <button type="button" data-action="unarmed"><i class="fa-solid fa-hand-fist"></i> Ataque Desarmado</button>
+        <button type="button" data-action="recover"><i class="fa-solid fa-heart-pulse"></i> Recuperar-se</button>
+        <button type="button" data-action="inspire"><i class="fa-solid fa-bullhorn"></i> Inspirar</button>
+        <button type="button" data-action="tactics"><i class="fa-solid fa-chess"></i> Táticas</button>
+        <button type="button" data-action="interlude"><i class="fa-solid fa-mug-hot"></i> Interlúdio</button>
+      </div>
+    </div>
+
+    <div>
+      <h3>Determinação</h3>
+      <div class="det">
+        <a data-action="det" data-d="-1"><i class="fa-solid fa-minus"></i></a>
+        <input type="number" name="system.determination.value" value="{{system.determination.value}}">
+        <span>/ {{system.determination.max}}</span>
+        <a data-action="det" data-d="1"><i class="fa-solid fa-plus"></i></a>
+        <label title="+1 Determinação a cada 2 PAX">Comprada</label><input type="number" min="0" name="system.detBought" value="{{system.detBought}}">
+      </div>
+      <div class="bar"><div class="fill" style="width: {{detPct}}%"></div></div>
+
+      <h3>Condições</h3>
+      <div class="conditions">
+        {{#each conditions}}
+        <a class="box {{kind}} {{#if checked}}checked{{/if}}" data-action="condition" data-i="{{i}}">{{label}}</a>
+        {{/each}}
+      </div>
+      <p class="hint">Ferido: Desvantagem em todas as rolagens. Sem Determinação: marque uma Condição e fique Vulnerável. O fim de cada Cena desmarca uma Condição.</p>
+
+      <h3>Status</h3>
+      <div class="statuses">
+        {{#each statuses}}
+        <a class="status {{#if active}}active{{/if}}" data-action="status" data-id="{{id}}" data-tooltip="{{hint}}"><img src="{{img}}" alt=""> {{label}}</a>
+        {{/each}}
+      </div>
+
+      <h3>Pontos de Roteiro</h3>
+      <div class="plot">
+        <a data-action="plotAdjust" data-d="-1"><i class="fa-solid fa-minus"></i></a>
+        <b>{{system.plotPoints}}</b>
+        <a data-action="plotAdjust" data-d="1"><i class="fa-solid fa-plus"></i></a>
+        <button type="button" data-action="plot"><i class="fa-solid fa-star"></i> Usar Reviravolta</button>
+      </div>
+
+      {{#if buffs.length}}
+      <h3>Efeitos ativos</h3>
+      <ul class="buffs">
+        {{#each buffs}}<li><b>{{label}}</b> <small>{{summary}}{{#if durLabel}} · {{durLabel}}{{/if}}</small> <a data-action="removeBuff" data-id="{{id}}"><i class="fa-solid fa-xmark"></i></a></li>{{/each}}
+      </ul>
+      {{/if}}
+    </div>
+  </div>
+</section>

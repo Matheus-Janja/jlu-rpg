@@ -1,0 +1,38 @@
+{
+  "TYPES": {
+    "Actor": {
+      "hero": "Herói",
+      "threat": "Ameaça",
+      "catastrophe": "Catástrofe"
+    },
+    "Item": {
+      "origin": "Origem",
+      "archetype": "Arquétipo",
+      "power": "Poder",
+      "knowledge": "Conhecimento",
+      "trait": "Traço",
+      "equipment": "Equipamento"
+    }
+  },
+  "JLU": {
+    "Attr": {
+      "potencia": "Potência",
+      "precisao": "Precisão",
+      "agilidade": "Agilidade",
+      "resistencia": "Resistência",
+      "espirito": "Espírito",
+      "mente": "Mente"
+    },
+    "Tension": {
+      "rotineiro": "Rotineiro",
+      "desafiador": "Desafiador",
+      "dificil": "Difícil",
+      "heroico": "Heroico",
+      "impossivel": "Impossível"
+    },
+    "SheetHero": "Ficha de Herói (JLU)",
+    "SheetThreat": "Ficha de Ameaça (JLU)",
+    "SheetCatastrophe": "Ficha de Catástrofe (JLU)",
+    "SheetItem": "Ficha de Item (JLU)"
+  }
+}

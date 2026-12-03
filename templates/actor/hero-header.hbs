@@ -1,0 +1,30 @@
+<header class="jlu-header">
+  <img class="portrait" src="{{actor.img}}" data-edit="img" data-action="editImage" title="{{actor.name}}" alt="">
+  <div class="identity">
+    <input class="name" type="text" name="name" value="{{actor.name}}" placeholder="Nome heroico">
+    <div class="row">
+      <label>Tier</label>
+      <select name="system.tier">{{selectOptions tierOptions selected=system.tier}}</select>
+      <label>Origem</label><span class="pill">{{#if origin}}{{origin.name}}{{else}}—{{/if}}</span>
+      <label>Arquétipo</label><span class="pill">{{#if archetype}}{{archetype.name}}{{else}}—{{/if}}</span>
+    </div>
+    <div class="row">
+      <input type="text" name="system.details.realName" value="{{system.details.realName}}" placeholder="Identidade civil">
+      <select name="system.identity">{{selectOptions identityOptions selected=system.identity}}</select>
+    </div>
+  </div>
+  <div class="pax {{#if (lt pax.remaining 0)}}over{{/if}}" title="Atributos {{pax.attributes}} · Poderes {{pax.powers}} · Conhecimentos {{pax.knowledges}} · Traços {{pax.traits}} · Determinação {{pax.determination}} · Equipamento {{pax.equipment}}">
+    <div class="label">PAX</div>
+    <div class="value">{{pax.spent}} / {{pax.available}}</div>
+    <div class="sub">restam {{pax.remaining}}</div>
+    <div class="bonus"><label>Bônus</label><input type="number" name="system.paxBonus" value="{{system.paxBonus}}"></div>
+  </div>
+  <div class="header-buttons">
+    <button type="button" data-action="chargen"><i class="fa-solid fa-wand-magic-sparkles"></i> Criação Guiada</button>
+    <button type="button" data-action="initiative"><i class="fa-solid fa-bolt-lightning"></i> Iniciativa {{derived.initiative}}</button>
+  </div>
+  {{#if issues.length}}
+  <details class="issues"><summary><i class="fa-solid fa-triangle-exclamation"></i> {{issues.length}} pendência(s) de criação</summary>
+    <ul>{{#each issues}}<li>{{this}}</li>{{/each}}</ul></details>
+  {{/if}}
+</header>
