@@ -63,6 +63,45 @@ async function confirmUse(actor, { name, cost, mods, note, audience, activation,
   });
 }
 
+const KNOWLEDGE_LABEL = { estrategia: "Estratégia", academico: "Acadêmico", engenharia: "Engenharia", tecnologia: "Tecnologia", medicina: "Medicina", psicologia: "Psicologia" };
+
+/** Diálogo para montar um construto: escolhe até Grau características. Retorna { traits:[…], cost } ou null. */
+async function constructDialog(actor, item, ab, ctx, extra) {
+  const spec = ab.auto.construct;
+  const knows = new Set(actor.items.filter(i => i.type === "knowledge").map(i => i.system.key));
+  const row = ([key, name, text, , req], unique) => {
+    const ok = !unique || knows.has(req);
+    const reqLabel = unique ? ` <small>(requer ${KNOWLEDGE_LABEL[req] ?? req}${ok ? "" : " — você não tem"})</small>` : "";
+    return `<label class="chk construct-trait"><input type="checkbox" name="t" value="${key}" ${ok ? "" : "disabled"}> <b>${name}</b>${reqLabel}<br><small>${substituteNums(text, ctx.g)}</small></label>`;
+  };
+  const content = `<div class="jlu-dialog construct">
+    <p>Escolha até <b>${ctx.g}</b> característica(s) (Grau ${ctx.g}). Custo: 2 + 1 por característica${extra.mods.length ? ` (${extra.mods.join("; ")})` : ""}. Manter: 1 de Determinação por Rodada.</p>
+    <div class="construct-list">${spec.traits.map(t => row(t, false)).join("")}</div>
+    ${spec.unique?.length ? `<h4>Características Únicas</h4><div class="construct-list">${spec.unique.map(t => row(t, true)).join("")}</div>` : ""}
+    <p class="hint">Determinação atual: ${actor.system.determination.value}</p>
+  </div>`;
+  return DialogV2.prompt({
+    window: { title: `${item.name}: Criar Construto` }, content, rejectClose: false, position: { width: 520 },
+    ok: {
+      label: "Criar", callback: (ev, btn) => {
+        const keys = new FormData(btn.form).getAll("t");
+        if (keys.length > ctx.g) { ui.notifications.warn(`No máximo ${ctx.g} característica(s).`); return null; }
+        const all = [...spec.traits, ...(spec.unique ?? [])];
+        return { traits: keys.map(k => all.find(t => t[0] === k)), cost: extra.total + keys.length };
+      }
+    }
+  });
+}
+/** Troca "Grau" nos textos das características pelo número (ex.: "2×Grau" → "6"). */
+function substituteNums(text, g) {
+  return text.replace(/(\d+)×Grau/g, (_, n) => String(Number(n) * g)).replace(/Grau×(\d+)/g, (_, n) => String(Number(n) * g)).replace(/Grau/g, String(g));
+}
+
+/** Construto ativo do ator (efeito temporário criado por "Criar Construto"). */
+export function activeConstruct(actor) {
+  return (actor.system.buffs ?? []).find(b => b.construct);
+}
+
 /**
  * Usa uma habilidade de um item do ator.
  * item: Item (power, archetype, knowledge, trait, equipment, origin); abilityId: id/nome/índice (ou null para itens com `auto` próprio)
@@ -82,10 +121,18 @@ export async function useAbility(actor, item, abilityId = null, { skipConfirm = 
     if (item.system.uses.value <= 0) return ui.notifications.warn(`${item.name}: sem usos restantes nesta Edição.`);
   }
 
+  // Construtos
+  if (auto.construct) return createConstruct(actor, item, ab, ctx, label);
+  let built = null;
+  if (auto.constructAttack) {
+    built = activeConstruct(actor);
+    if (!built) return ui.notifications.warn(`${actor.name} não tem um construto ativo. Use "Criar Construto" primeiro.`);
+  }
+
   const { cost: base, note } = baseCost(item, ab, ctx);
   const cm = costModifiers(actor, base);
   let cost = cm.total;
-  if (!skipConfirm && (base > 0 || note || cm.audience || auto.attack || auto.test)) {
+  if (!skipConfirm && (base > 0 || note || cm.audience || (auto.attack && !auto.constructAttack) || auto.test)) {
     const res = await confirmUse(actor, { name: label, cost, mods: cm.mods, note, audience: cm.audience, activation: ab.activation, description: ab.description });
     if (!res) return;
     cost = res.cost;
@@ -102,6 +149,10 @@ export async function useAbility(actor, item, abilityId = null, { skipConfirm = 
     if (atk.ignoreRD === undefined && auto.ignoreRD) atk.ignoreRD = auto.ignoreRD;
     if (auto.extraDamage) atk.dmg = `${atk.dmg ?? 0}+${auto.extraDamage}`;
     if (!atk.melee && !atk.range && !atk.unarmed) atk.melee = true;
+    if (built) {
+      atk.name = `${label} (${built.construct.names.join(", ")})`;
+      if (built.construct.keys.includes("perigoso")) atk.dmg = `${atk.dmg ?? 0}+${built.construct.g}`;
+    }
     await performAttack(actor, atk, ctx);
   }
   // Teste (Oposto ou contra Tensão)
@@ -172,6 +223,30 @@ export async function useAbility(actor, item, abilityId = null, { skipConfirm = 
   } else if (notes.length || cost) {
     await ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor }), content: `<div class="jlu-card ability"><p><b>${label}</b>${costText}</p>${notes.length ? `<ul class="notes">${notes.map(n => `<li>${n}</li>`).join("")}</ul>` : ""}</div>` });
   }
+}
+
+/** Cria o construto: escolhe características, paga e registra o efeito (substitui um construto anterior). */
+async function createConstruct(actor, item, ab, ctx, label) {
+  const cm = costModifiers(actor, 2);
+  const res = await constructDialog(actor, item, ab, ctx, cm);
+  if (!res) return;
+  if (!(await actor.spendDetermination(res.cost))) return;
+  const keys = res.traits.map(t => t[0]);
+  const mods = {};
+  for (const t of res.traits) for (const [k, v] of Object.entries(t[3] ?? {})) mods[k] = String(substituteNums(String(v).replace("@g", ctx.g), ctx.g));
+  await actor.removeBuffs(b => b.construct);
+  await actor.addBuff({
+    label: `Construto${res.traits.length ? `: ${res.traits.map(t => t[1]).join(", ")}` : ""}`, mods, dur: "scene", g: ctx.g,
+    construct: { item: item.id, g: ctx.g, keys, names: res.traits.map(t => t[1]), upkeep: 1 }
+  });
+  const list = res.traits.map(t => `<li><b>${t[1]}</b>: ${substituteNums(t[2], ctx.g)}</li>`).join("");
+  await ChatMessage.create({
+    speaker: ChatMessage.getSpeaker({ actor }),
+    content: `<div class="jlu-card ability"><header><h3>${label}</h3><span class="tag">1 Ação</span></header>
+      ${list ? `<ul class="notes">${list}</ul>` : "<p>Construto simples, sem características.</p>"}
+      <p class="hint">Defesa do construto: ${Math.floor((actor.system.derived?.defense ?? 0) / 2)} · 1 Caixa de Condição · manter custa 1 de Determinação no início de cada Turno.</p>
+      <footer><small>${actor.name} — ${res.cost} de Determinação</small></footer></div>`
+  });
 }
 
 /** Mostra o item no chat. */

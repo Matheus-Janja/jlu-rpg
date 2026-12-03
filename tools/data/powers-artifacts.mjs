@@ -9,6 +9,21 @@ const g = (key) => ({ power: key, grade: "@g" });
 
 const CONSTRUCT_TRAITS = "Construtos: 2 de Determinação + 1 Ação para criar, +1 por característica, +1 por Rodada ativo. Máximo de características = Grau. O construto usa sua jogada de Ataque, tem metade da sua Defesa e 1 Caixa de Condição; você usa suas Ações para atacar, mover ou usá-lo.\nCaracterísticas: Arma (conta como arma), Armadura (RD = Grau), Autômato (segue ordem simples), Encarcerador (prende 2×Grau alvos; 10×Grau capangas/civis), Ferramenta (+2×Grau fora de combate), Gigante (Grau×5 metros), Móvel (carrega 2×Grau pessoas), Parrudo (RD = Grau), Perigoso (+Grau no Dano).";
 
+/** Características de Construto: [chave, nome, efeito, mods aplicados ao criador enquanto o construto existe]. */
+const CONSTRUCT_BASE = [
+  ["arma", "Arma", "O construto é uma arma branca (espada, bastão, luvas de boxe…) e conta como arma para Poderes e Traços."],
+  ["armadura", "Armadura", "Veste o criador: +Grau na RD.", { rd: "@g" }],
+  ["automato", "Autômato", "Age sozinho seguindo uma ordem simples (proteja, procure, conserte…)."],
+  ["encarcerador", "Encarcerador", "Prende até 2×Grau alvos (10×Grau capangas ou civis)."],
+  ["ferramenta", "Ferramenta", "Ferramenta (picareta, chave inglesa…): +2×Grau em usos fora de combate."],
+  ["gigante", "Gigante", "Tem Grau×5 metros."],
+  ["movel", "Móvel", "Plataforma ou veículo: carrega 2×Grau pessoas."],
+  ["parrudo", "Parrudo", "O construto tem RD igual ao Grau."],
+  ["perigoso", "Perigoso", "+Grau no Dano dos ataques com o construto."]
+];
+const construct = (unique) => ({ construct: { traits: CONSTRUCT_BASE, unique } });
+const CONSTRUCT_ATTACK = A("Atacar com o Construto", 1, 0, "Usa sua Ação para atacar com o construto ativo (jogada de Ataque do criador, Dano Energético com Espírito; +Grau no Dano se for Perigoso). O construto tem metade da sua Defesa e 1 Caixa de Condição.", { constructAttack: true, attack: { range: "proximo", type: "energetico", attr: "espirito" } });
+
 export default [
   power("ampulheta-do-homem-hora", "Ampulheta do Homem-Hora", "artefato", 10, {
     desc: "Ampulheta com Miraclo que concede poderes de semideus por pouco tempo.\n\n" + RULES,
@@ -31,7 +46,14 @@ export default [
         A("Linguagem Universal", "passiva", null, "Compreende qualquer língua conhecida do universo."),
         A("Banco de Dados", "livre", 3, "Até três perguntas ao Editor sobre uma espécie, planeta, indivíduo ou fato histórico."),
         A("Disparo de Energia", 1, "@g", "Ataque à Distância (Próximo) com bônus igual ao Grau, Dano Energético com Espírito. Custa Determinação igual ao Grau.", { costFormula: "@g", attack: { range: "proximo", type: "energetico", attr: "espirito", atk: "@g" } }),
-        A("Criar Construto", 1, 2, "Cria um construto (+1 de Determinação por característica e +1 por Rodada ativo).", { construct: true })
+        A("Criar Construto", 1, 2, "Cria um construto com até Grau características: 2 de Determinação + 1 por característica, e 1 por Rodada para mantê-lo ativo.", construct([
+          ["armamento-pesado", "Armamento Pesado", "Recria armamento especializado (ex.: fuzil de precisão); conta como arma para Treinamento Marcial e Traços.", null, "estrategia"],
+          ["construcao-civil", "Construção Civil", "Uma construção completa (casa, prédio, torre); com 8 de Determinação dura um dia inteiro e serve para repouso.", null, "academico"],
+          ["veiculo", "Veículo", "Um veículo completo e funcional.", null, "engenharia"],
+          ["tecnologico", "Tecnológico", "Replica a função de um aparelho tecnológico.", null, "tecnologia"],
+          ["aparato-cirurgico", "Aparato Cirúrgico", "Uma Cena de cuidados recupera metade do Grau em Condições e remove um Status.", null, "medicina"]
+        ])),
+        CONSTRUCT_ATTACK
       ]
     }
   }),
@@ -46,7 +68,13 @@ export default [
         A("Linguagem Universal", "passiva", null, "Compreende qualquer língua conhecida."),
         A("Ler o Coração", "livre", 3, "Até três perguntas sobre os sentimentos e lealdades de um alvo; Vantagem em Testes de Mente ou Espírito contra ele depois."),
         A("Descarga Energética", 1, "@g", "Ataque à Distância com bônus igual ao Grau, Dano Energético ou Psíquico. Página Dupla: Abalado por 1 Rodada.", { costFormula: "@g", attack: { range: "proximo", type: "energetico", attr: "espirito", atk: "@g", onCritStatus: ["abalado"] } }),
-        A("Criar Construto", 1, 2, "Cria um construto (+1 por característica e +1 por Rodada).", { construct: true })
+        A("Criar Construto", 1, 2, "Cria um construto com até Grau características: 2 de Determinação + 1 por característica, e 1 por Rodada para mantê-lo ativo. Com Armadura ou Parrudo protegendo outros, +Grau de RD; com Arma ou Perigoso, impõe Sangramento ao acertar.", construct([
+          ["aprisionamento-cristalino", "Aprisionamento Cristalino", "Teste Oposto de Resistência contra seu Espírito: o alvo fica Imobilizado e Atordoado num cristal com RD 10 (libertar-se com Potência).", null, "psicologia"],
+          ["ligacao-do-coracao", "Ligação do Coração", "Ancora um alvo Próximo (Lento) ou intercepta metade do Dano de um aliado ligado.", null, "psicologia"],
+          ["farol-do-amor", "Farol do Amor Verdadeiro", "4 de Determinação: localiza e teleporta até alguém amado.", null, "estrategia"],
+          ["preservacao-harmonica", "Preservação Harmônica", "Ações Heroicas de Espírito em Resgate viram Página Dupla; reduz o Relógio do Juízo Final ou restaura Integridade.", null, "estrategia"]
+        ])),
+        CONSTRUCT_ATTACK
       ]
     }
   }),

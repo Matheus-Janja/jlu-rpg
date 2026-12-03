@@ -223,3 +223,6 @@
 .jlu.sheet .window-content > .jlu-item { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; overflow-y: auto; }
 .jlu.sheet .window-content > * > .body { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
 .jlu.sheet .window-content > section.tab:not(.active) { display: none; }
+.jlu-dialog.construct .construct-list { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 10px; margin: 4px 0 8px; }
+.jlu-dialog.construct .construct-trait { display: block; line-height: 1.2; }
+.jlu-dialog.construct .construct-trait input:disabled + b { opacity: .5; }

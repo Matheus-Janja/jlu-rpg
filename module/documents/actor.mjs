@@ -149,6 +149,17 @@ export class JLUActor extends Actor {
       const r = await new Roll("1d6").evaluate();
       msgs.push(`${this.name} está Confuso (1d6 = ${r.total}): ${r.total <= 4 ? "ataca o aliado mais próximo com todas as Ações!" : "age normalmente, mas custos de Determinação dobram."}`);
     }
+    const built = (this.system.buffs ?? []).find(b => b.construct);
+    if (built) {
+      const up = Number(built.construct.upkeep) || 1;
+      if (this.system.determination.value >= up) {
+        await this.update({ "system.determination.value": this.system.determination.value - up });
+        msgs.push(`${this.name} mantém o construto (−${up} de Determinação).`);
+      } else {
+        await this.removeBuffs(b => b.construct);
+        msgs.push(`${this.name} não tem Determinação para manter o construto: ele se desfaz.`);
+      }
+    }
     for (const b of this.system.buffs ?? []) if (b.regen) msgs.push(`${this.name} recupera ${await this.heal(Number(b.regen) || 0)} (Regeneração).`);
     if (msgs.length) ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor: this }), content: `<div class="jlu-card"><p>${msgs.join("</p><p>")}</p></div>` });
   }
