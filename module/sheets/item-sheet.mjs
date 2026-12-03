@@ -42,6 +42,6 @@ export class JLUItemSheet extends HandlebarsApplicationMixin(foundry.application
 
   static #useAbility(ev, el) {
     if (!this.item.actor) return ui.notifications.info("Adicione o item a um Herói para usar a habilidade.");
-    useAbility(this.item.actor, this.item, el.dataset.abilityId);
+    useAbility(this.item.actor, this.item, el.dataset.abilityId).catch(err => { console.error(err); ui.notifications.error(`Erro ao usar ${this.item.name}: ${err.message}`); });
   }
 }

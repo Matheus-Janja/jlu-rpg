@@ -170,7 +170,10 @@ export class HeroSheet extends HandlebarsApplicationMixin(foundry.applications.s
   static #rollAttr(ev, el) { rollTest(this.actor, { attr: el.dataset.attr }); }
   static #useAbility(ev, el) {
     const item = this.actor.items.get(el.dataset.itemId);
-    useAbility(this.actor, item, el.dataset.abilityId ?? null);
+    useAbility(this.actor, item, el.dataset.abilityId ?? null).catch(err => {
+      console.error(err);
+      ui.notifications.error(`Erro ao usar ${item?.name ?? "a habilidade"}: ${err.message}`);
+    });
   }
   static async #condition(ev, el) {
     const i = Number(el.dataset.i);

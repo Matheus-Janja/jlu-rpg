@@ -94,7 +94,7 @@ async function constructDialog(actor, item, ab, ctx, extra) {
 }
 /** Troca "Grau" nos textos das características pelo número (ex.: "2×Grau" → "6"). */
 function substituteNums(text, g) {
-  return text.replace(/(\d+)×Grau/g, (_, n) => String(Number(n) * g)).replace(/Grau×(\d+)/g, (_, n) => String(Number(n) * g)).replace(/Grau/g, String(g));
+  return text.replace(/(\d+)×Grau/g, (_, n) => String(Number(n) * g)).replace(/Grau×(\d+)/g, (_, n) => String(Number(n) * g)).replace(/\bGrau\b/g, String(g));
 }
 
 /** Construto ativo do ator (efeito temporário criado por "Criar Construto"). */
@@ -227,6 +227,12 @@ export async function useAbility(actor, item, abilityId = null, { skipConfirm = 
 
 /** Cria o construto: escolhe características, paga e registra o efeito (substitui um construto anterior). */
 async function createConstruct(actor, item, ab, ctx, label) {
+  // Cópias antigas do item (antes da v0.2.2) não têm a lista de características: atualiza pelo compêndio.
+  if (typeof ab.auto.construct !== "object") {
+    const fresh = await refreshFromCompendium(item);
+    ab = fresh ? findAbility(item, ab.id ?? ab.name) ?? ab : ab;
+    if (typeof ab.auto?.construct !== "object") return ui.notifications.error(`${item.name}: não foi possível carregar as características de construto. Arraste o poder de novo do compêndio Poderes.`);
+  }
   const cm = costModifiers(actor, 2);
   const res = await constructDialog(actor, item, ab, ctx, cm);
   if (!res) return;
@@ -247,6 +253,18 @@ async function createConstruct(actor, item, ab, ctx, label) {
       <p class="hint">Defesa do construto: ${Math.floor((actor.system.derived?.defense ?? 0) / 2)} · 1 Caixa de Condição · manter custa 1 de Determinação no início de cada Turno.</p>
       <footer><small>${actor.name} — ${res.cost} de Determinação</small></footer></div>`
   });
+}
+
+/** Atualiza as habilidades e a descrição de um poder embutido com a versão do compêndio (mantém Grau e escolhas). */
+export async function refreshFromCompendium(item) {
+  const pack = game.packs.get(`${SYSTEM_ID}.poderes`);
+  if (!pack || !item.system.key) return false;
+  const docs = await pack.getDocuments();
+  const src = docs.find(d => d.system.key === item.system.key);
+  if (!src) return false;
+  await item.update({ "system.abilities": src.system.toObject().abilities, "system.description": src.system.description, "system.meta": src.system.toObject().meta });
+  ui.notifications.info(`${item.name} atualizado com a versão atual do compêndio.`);
+  return true;
 }
 
 /** Mostra o item no chat. */
