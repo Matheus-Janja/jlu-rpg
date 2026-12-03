@@ -44,7 +44,7 @@ const LEGACY_GEAR_TEXT = {
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const SRC = path.join(ROOT, "packs-src");
 const OUT = path.join(ROOT, "packs");
-const stats = { coreVersion: "14.371", systemId: "jlu-rpg", systemVersion: "0.2.5" };
+const stats = { coreVersion: "14.371", systemId: "jlu-rpg", systemVersion: "0.2.6" };
 
 const ALNUM = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
 export function makeId(seed) {
@@ -135,6 +135,39 @@ packs.conhecimentos = knowledges.map(d => itemDoc("conhecimentos", d));
   const folders = Object.fromEntries(fNames.map((n, i) => [n, { ...folderDoc("ameacas", n, "Actor", i), sorting: "a" }]));
   const docs = [];
   const range = r => (r === "adjacente" ? "" : r || "");
+  // Poderes do texto da ficha → itens embutidos clonados do compêndio
+  const powerBy = {};
+  for (const d of packs.poderes) if (d._key.startsWith("!items!")) { powerBy[slug(d.name)] = d; powerBy[d.system.key] = d; }
+  const SENSE = { olfato: "olfato-especial", audicao: "audicao-especial", visao: "visao-especial" };
+  const UPGRADE_ALIAS = { "propulsores-de-voo-submerso": "propulsores-de-voo", sensores: "pacote-de-sensores", "campo-de-forca": "gerador-de-campo-de-forca" };
+  const threatWarn = [];
+  const threatPowers = (t, actorId) => {
+    const items = [];
+    for (const raw of (t.powers ?? "").split(/,(?![^(]*\))/).map(x => x.trim()).filter(Boolean)) {
+      const m = raw.match(/^(.+?)\s+G(\d)\s*(?:\((.*)\))?$/);
+      if (!m) { threatWarn.push(`${t.name}: ignorado "${raw}"`); continue; }
+      let [, name, g, inner] = m;
+      let key = slug(name);
+      if (key === "sentidos-aprimorados") key = SENSE[slug(inner ?? "").split("-")[0]] ?? "visao-especial";
+      const src = powerBy[key];
+      if (!src) { threatWarn.push(`${t.name}: Poder não encontrado "${name}"`); continue; }
+      const it = structuredClone(src);
+      const id = makeId(`ameacas:${t.name}:${items.length}:${src.name}`);
+      Object.assign(it, { _id: id, _key: `!actors.items!${actorId}.${id}`, folder: null, sort: items.length * 100 });
+      it._stats = { ...stats, compendiumSource: `Compendium.jlu-rpg.poderes.Item.${src._id}` };
+      Object.assign(it.system, { grade: Number(g), freeGrades: 0, selected: [], extraTechniques: 0 });
+      const grade = Number(g);
+      const choosable = it.system.abilities.filter(a => (a.technique || a.auto?.upgrade) && a.grade <= grade);
+      const names = (inner ?? "").split(",").map(x => x.trim()).filter(Boolean);
+      const picked = names.map(n => choosable.find(a => a.id === (UPGRADE_ALIAS[slug(n)] ?? slug(n)))).filter(Boolean);
+      if (picked.length) it.system.selected = picked.map(a => a.id);
+      else if (it.system.techniques) it.system.selected = choosable.filter(a => a.technique).slice(0, grade + 1).map(a => a.id);
+      else if (inner) it.system.notes = inner;
+      if (names.length && picked.length < names.length && (it.system.techniques || it.system.meta?.upgrades)) threatWarn.push(`${t.name}: escolhas não reconhecidas em ${raw}`);
+      items.push(it);
+    }
+    return items;
+  };
   const img = t => t.villain ? "icons/svg/skull.svg" : t.archetypes.includes("capanga") ? "icons/svg/mystery-man.svg" : t.archetypes.includes("gigante") ? "icons/svg/statue.svg" : "icons/svg/hazard.svg";
   for (const t of THREATS) {
     const _id = makeId(`ameacas:threat:${t.name}`);
@@ -150,7 +183,7 @@ packs.conhecimentos = knowledges.map(d => itemDoc("conhecimentos", d));
       protocol: t.protocol ?? "", contingency: t.contingency ?? "", notes: "", bonuses: {}, buffs: [], combat: { attacks: 0, reactionUsed: false, turnKey: "" }
     };
     docs.push({
-      _id, _key: `!actors!${_id}`, name: t.name, type: "threat", img: img({ ...t, villain }), system, items: [], effects: [],
+      _id, _key: `!actors!${_id}`, name: t.name, type: "threat", img: img({ ...t, villain }), system, items: threatPowers(t, _id), effects: [],
       folder: folders[villain ? "Vilões" : `Tier ${t.tier}`]._id, sort: 0, flags: {}, ownership: { default: 0 }, _stats: stats,
       prototypeToken: { name: t.name, actorLink: false, disposition: -1, displayBars: 40, bar1: { attribute: "determination" }, texture: { src: img({ ...t, villain }) } }
     });
@@ -165,6 +198,7 @@ packs.conhecimentos = knowledges.map(d => itemDoc("conhecimentos", d));
     });
   }
   packs.ameacas = [...Object.values(folders), ...docs];
+  if (threatWarn.length) console.log(`ameacas — avisos:\n  ${threatWarn.join("\n  ")}`);
 }
 
 // Personagens Legado (Heróis prontos com itens embutidos clonados dos compêndios)

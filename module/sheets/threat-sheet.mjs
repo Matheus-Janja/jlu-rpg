@@ -5,6 +5,9 @@ import { threatAttack } from "../rolls/combat.mjs";
 import { editorState, setEditorState } from "../rolls/actions.mjs";
 import { THREAT_ARCHETYPE_INFO, VILLAIN_TACTICS } from "./threat-info.mjs";
 import { fixArrayFields } from "../helpers/form.mjs";
+import { abilityView } from "./hero-sheet.mjs";
+import { abilityActive } from "../rules/calc.mjs";
+import { useAbility, itemToChat } from "../rolls/abilities.mjs";
 
 const { HandlebarsApplicationMixin, DialogV2 } = foundry.applications.api;
 const TPL = p => `systems/${SYSTEM_ID}/templates/actor/${p}`;
@@ -28,7 +31,14 @@ export class ThreatSheet extends HandlebarsApplicationMixin(foundry.applications
       special: ThreatSheet.#special,
       applyTier: ThreatSheet.#applyTier,
       det: ThreatSheet.#det,
-      villainBoxes: ThreatSheet.#villainBoxes
+      villainBoxes: ThreatSheet.#villainBoxes,
+      useAbility: ThreatSheet.#useAbility,
+      grade: ThreatSheet.#grade,
+      toggleSelect: ThreatSheet.#toggleSelect,
+      editItem: ThreatSheet.#editItem,
+      deleteItem: ThreatSheet.#deleteItem,
+      chatItem: ThreatSheet.#chatItem,
+      openPack: ThreatSheet.#openPack
     }
   };
 
@@ -51,6 +61,12 @@ export class ThreatSheet extends HandlebarsApplicationMixin(foundry.applications
       editionPoints: editorState().editionPoints,
       isGM: game.user.isGM
     });
+    ctx.powerItems = a.items.filter(i => i.type === "power").sort((x, y) => x.name.localeCompare(y.name)).map(p => {
+      const sel = p.system.techniques || !!p.system.meta?.upgrades;
+      const all = (p.system.abilities ?? []).map((ab, i) => ({ ...abilityView(p, ab, i), active: abilityActive(p, ab), selectable: sel && (ab.technique || ab.auto?.upgrade), selected: (p.system.selected ?? []).includes(ab.id), gradeOk: ab.grade <= p.system.grade }));
+      const abilities = all.filter(ab => ab.gradeOk);
+      return { id: p.id, name: p.name, img: p.img, grade: p.system.grade, abilities, locked: all.length - abilities.length, notes: p.system.notes };
+    });
     ctx.notesField = s.schema.fields.notes;
     ctx.notesHTML = await foundry.applications.ux.TextEditor.implementation.enrichHTML(s.notes, { relativeTo: a });
     return ctx;
@@ -72,6 +88,28 @@ export class ThreatSheet extends HandlebarsApplicationMixin(foundry.applications
   }
 
   static #rollAttr(ev, el) { rollTest(this.actor, { attr: el.dataset.attr }); }
+  static #useAbility(ev, el) {
+    const item = this.actor.items.get(el.dataset.itemId);
+    useAbility(this.actor, item, el.dataset.abilityId ?? null).catch(err => { console.error(err); ui.notifications.error(`Erro ao usar ${item?.name ?? "a habilidade"}: ${err.message}`); });
+  }
+  static async #grade(ev, el) {
+    const item = this.actor.items.get(el.closest("[data-item-id]").dataset.itemId);
+    await item.update({ "system.grade": Math.max(0, item.system.grade + Number(el.dataset.d)) });
+  }
+  static async #toggleSelect(ev, el) {
+    const item = this.actor.items.get(el.closest("[data-item-id]").dataset.itemId);
+    const sel = new Set(item.system.selected ?? []);
+    const id = el.dataset.abilityId;
+    sel.has(id) ? sel.delete(id) : sel.add(id);
+    await item.update({ "system.selected": [...sel] });
+  }
+  static #editItem(ev, el) { this.actor.items.get(el.closest("[data-item-id]").dataset.itemId)?.sheet.render(true); }
+  static async #deleteItem(ev, el) {
+    const item = this.actor.items.get(el.closest("[data-item-id]").dataset.itemId);
+    if (item && await DialogV2.confirm({ window: { title: "Remover" }, content: `<p>Remover <b>${item.name}</b>?</p>` })) item.delete();
+  }
+  static #chatItem(ev, el) { itemToChat(this.actor, this.actor.items.get(el.closest("[data-item-id]").dataset.itemId)); }
+  static #openPack(ev, el) { game.packs.get(`${SYSTEM_ID}.${el.dataset.pack}`)?.render(true); }
   static #attack(ev, el) { threatAttack(this.actor, Number(el.dataset.i)); }
   static async #addAttack() {
     const list = foundry.utils.deepClone(this.actor.system.attacks);

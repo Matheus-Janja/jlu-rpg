@@ -100,7 +100,7 @@ export class ThreatData extends foundry.abstract.TypeDataModel {
     this.ko = this.conditions >= this.boxes;
     this.derived = {
       t: this.tierData.n, attributes: Object.fromEntries(ATTRIBUTES.map(k => [k, this.attributes[k].value])),
-      defense: this.defense, rd: this.rd, rdBy: {}, initiative: this.initiative, attackBonus: 0,
+      defense: this.defense, rd: this.rd, rdBy: {}, initiative: this.initiative, attackBonus: this.tierData.atk ?? 0,
       attackBy: { melee: 0, ranged: 0, unarmed: 0 }, damageBonus: 0, damageBy: {}, damageDie: this.tierData.die,
       block: 0, dodge: 0, testBy: {}, diceMods: {}
     };

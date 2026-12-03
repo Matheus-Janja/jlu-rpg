@@ -68,6 +68,38 @@
       </tbody>
     </table>
 
+    <h3>Poderes <a data-action="openPack" data-pack="poderes" title="Abrir o compêndio de Poderes (arraste um Poder para esta ficha)"><i class="fa-solid fa-book-atlas"></i></a></h3>
+    {{#each powerItems}}
+    <div class="power" data-item-id="{{id}}">
+      <div class="power-head">
+        <img src="{{img}}" alt="">
+        <span class="name">{{name}}</span>
+        <span class="grade"><a data-action="grade" data-d="-1"><i class="fa-solid fa-minus"></i></a> Grau <b>{{grade}}</b> <a data-action="grade" data-d="1"><i class="fa-solid fa-plus"></i></a></span>
+        <a data-action="chatItem" title="Mostrar no chat"><i class="fa-solid fa-comment"></i></a>
+        <a data-action="editItem" title="Editar"><i class="fa-solid fa-pen"></i></a>
+        <a data-action="deleteItem" title="Remover"><i class="fa-solid fa-trash"></i></a>
+      </div>
+      {{#if notes}}<p class="hint power-note">{{notes}}</p>{{/if}}
+      <ul class="abilities">
+        {{#each abilities}}
+        <li class="ability {{#if passive}}passive{{/if}} {{#unless active}}inactive{{/unless}}">
+          {{#if selectable}}<input type="checkbox" data-action="toggleSelect" data-ability-id="{{id}}" {{#if selected}}checked{{/if}} title="{{#if technique}}Técnica escolhida{{else}}Melhoria escolhida{{/if}}">{{/if}}
+          <span class="g">G{{grade}}</span>
+          <span class="name">{{name}}</span>
+          <span class="meta">{{activation}}{{#if cost}} · {{cost}} Det.{{/if}}{{#if costNote}} · {{costNote}}{{/if}}</span>
+          {{#if attack}}<i class="fa-solid fa-crosshairs auto" title="Ataque automatizado"></i>{{/if}}
+          {{#if test}}<i class="fa-solid fa-scale-balanced auto" title="Teste automatizado"></i>{{/if}}
+          {{#unless passive}}{{#if active}}<button type="button" data-action="useAbility" data-item-id="{{../id}}" data-ability-id="{{id}}">Usar</button>{{/if}}{{/unless}}
+          <details><summary></summary><div class="desc">{{{description}}}</div></details>
+        </li>
+        {{/each}}
+        {{#if locked}}<li class="locked"><small>{{locked}} habilidade(s) de Grau superior.</small></li>{{/if}}
+      </ul>
+    </div>
+    {{else}}
+    <p class="empty">Nenhum Poder. Arraste Poderes do compêndio para esta ficha.</p>
+    {{/each}}
+
     {{#if tactics.length}}
     <h3>Táticas Vilanescas <small>(Pontos de Edição: {{editionPoints}}; até Tier vezes por Cena)</small></h3>
     <div class="buttons wrap">{{#each tactics}}<button type="button" data-action="tactic" data-i="{{@index}}" data-tooltip="{{text}}">{{name}}</button>{{/each}}</div>
@@ -89,7 +121,7 @@
     </ul>
 
     <div class="grid-2">
-      <div class="form-group stacked"><label>Poderes</label><textarea name="system.powers" rows="3">{{system.powers}}</textarea></div>
+      <div class="form-group stacked"><label>Poderes (anotações)</label><textarea name="system.powers" rows="3">{{system.powers}}</textarea></div>
       <div class="form-group stacked"><label>Conhecimentos / Traços</label><textarea name="system.knowledge" rows="3">{{system.knowledge}}</textarea></div>
       <div class="form-group stacked"><label>Equipamento</label><textarea name="system.equipment" rows="2">{{system.equipment}}</textarea></div>
       <div class="form-group stacked"><label>Limitações</label><textarea name="system.limitations" rows="2">{{system.limitations}}</textarea></div>
