@@ -58,7 +58,7 @@ export default [
     grades: {
       1: [
         A("Análise Arcana", 1, 1, "Efeito Instantâneo. Teste de Mente contra a Tensão (Rotineira a Difícil): descobre tradição, Grau e finalidade de um efeito mágico, ou natureza, tipo e uma vulnerabilidade de uma entidade. Vale até o fim da Edição e cumpre o pré-requisito de Rituais.", { test: { attr: "mente" }, instant: true }),
-        A("Proteção da Passagem", "ritual", null, "Ritual G1 (sal, giz ou pregos de ferro). Uma passagem barra uma categoria de entidade conhecida: ela só atravessa com Teste Oposto de Espírito contra sua Mente. Dura até o nascer do sol.", { ritual: true }),
+        A("Proteção da Passagem", "ritual", null, "Ritual G1 (sal, giz ou pregos de ferro). Uma passagem barra uma categoria de entidade conhecida: ela só atravessa com Teste Oposto de Espírito contra sua Mente. Dura até o nascer do sol.", { ritual: true, ward: { attr: "espirito", vs: "mente", ask: "Categoria de entidade barrada", action: "Atravessar a passagem", win: "A entidade atravessa a proteção.", lose: "A entidade não consegue atravessar.", text: "Passagem protegida até o nascer do sol ou até ser danificada fisicamente." } }),
         A("Círculo de Vidência", "ritual", null, "Ritual G1 (água parada ou espelho, giz, vela). Teste Rotineiro de Mente: observa um Local já visitado como com Terceiro Olho, por 1 minuto +1 a cada 3 pontos acima da Tensão.", { ritual: true, test: { attr: "mente", tension: "rotineira" } }),
         A("Contrato de Vínculo", "ritual", null, "Ritual G1 (gota de sangue de cada um, promessa). Quem romper o acordo conscientemente marca 2 Condições e perde o Poder de maior Grau até a próxima Edição.", { ritual: true })
       ],

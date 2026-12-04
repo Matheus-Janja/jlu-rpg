@@ -92,7 +92,7 @@ export default [
     desc: "Cria ilusões que alteram a percepção e os sentidos dos alvos.",
     grades: {
       1: [
-        A("Criar Ilusão", 1, 1, "Ilusão visual e sonora simples em alcance Próximo (Defesa 10 + Espírito, age na sua Iniciativa com suas Ações). Quem interagir faz Teste Oposto de Mente contra você para perceber. Custa 1 de Determinação por Rodada mantida; não interage com o mundo físico."),
+        A("Criar Ilusão", 1, 1, "Ilusão visual e sonora simples em alcance Próximo (Defesa 10 + Espírito, age na sua Iniciativa com suas Ações). Quem interagir faz Teste Oposto de Mente contra você para perceber. Custa 1 de Determinação por Rodada mantida; não interage com o mundo físico.", { ward: { attr: "mente", vs: "mente", upkeep: 1, defense: "10+@attr.espirito", action: "Interagir com a ilusão", win: "Percebe que é uma ilusão.", lose: "Acredita na ilusão.", text: "Ilusão visual e sonora em alcance Próximo; age na sua Iniciativa, com as suas Ações, e não interage com o mundo físico." } }),
         A("Manto do Engano", 1, 1, "Disfarce ilusório de aparência, voz e roupas (forma semelhante); Vantagem em Subterfúgio.")
       ],
       2: [

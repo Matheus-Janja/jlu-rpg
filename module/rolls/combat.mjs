@@ -5,6 +5,7 @@ import { JLU, SYSTEM_ID } from "../config.mjs";
 import { DAMAGE_TYPES, stepDie, TENSIONS, TENSION_LEVELS } from "../rules/tiers.mjs";
 import { classify, multiAttackPenalty, modEntries } from "../rules/calc.mjs";
 import { evaluate, substitute, resolveAttr } from "../rules/formula.mjs";
+import { hostileCheck } from "./wards.mjs";
 import { d20Formula, rollBreakdown, naturalOf, autoDisadvantage, RESULT_LABEL, opposedRoll, sceneState, rollTest } from "./dice.mjs";
 
 const { DialogV2 } = foundry.applications.api;
@@ -70,6 +71,10 @@ export async function performAttack(actor, spec, ctx = {}, { skipDialog = false,
   const d = sys.derived ?? {};
   ctx = { t: d.t ?? 1, attr: d.attributes ?? {}, dd: Number(String(d.damageDie ?? "d6").slice(1)), ...ctx };
   const targets = targetActors();
+  // Santuário Pacifista e efeitos semelhantes: o agressor testa antes de agir
+  if (!(await hostileCheck(actor, spec.name ?? "O ataque"))) {
+    return ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor }), content: `<div class="jlu-card"><p>${actor.name} perde a Ação: ${spec.name ?? "o ataque"} não acontece.</p></div>` });
+  }
   const index = sys.combat?.attacks ?? 0;
   const step = mapStep(actor, spec);
   const penalty = multiAttackPenalty(index, step);
@@ -385,6 +390,9 @@ export async function abilityTest(actor, test, ctx = {}, label = "Teste") {
   if (!targets.length) {
     ui.notifications.info("Marque alvos (T) para resolver o Teste automaticamente.");
     return ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor }), content: `<div class="jlu-card"><header><h3>${label}</h3></header><p>Sem alvos marcados. O alvo resiste com ${JLU.attributes[test.vs] ? game.i18n.localize(JLU.attributes[test.vs]) : test.vs ?? "—"}.</p></div>` });
+  }
+  if (test.vs && !(await hostileCheck(actor, label))) {
+    return ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor }), content: `<div class="jlu-card"><p>${actor.name} perde a Ação: ${label} não acontece.</p></div>` });
   }
   const attr = resolveAttr(test.attr, ctx) ?? test.attr;
   const rows = [];

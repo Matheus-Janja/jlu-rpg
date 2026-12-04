@@ -54,6 +54,8 @@ export function autoDisadvantage(actor, { attr, attack = false } = {}) {
   if (actor?.system?.wounded) out.push("Ferido");
   for (const [s, list] of Object.entries(STATUS_DISADVANTAGE)) if (st.has(s) && attr && list.includes(attr)) out.push(JLU.statuses[s].label);
   if (attack && st.has("caido")) out.push("Caído");
+  // Efeitos que dão Desvantagem em todos os Testes do personagem (ex.: Elo Espiritual)
+  for (const b of actor?.system?.buffs ?? []) if (b.disadvantageAll) out.push(b.label);
   return out;
 }
 

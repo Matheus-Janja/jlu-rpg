@@ -215,7 +215,7 @@ export default [
       ],
       4: [
         A("Aura de Vigor", 2, 6, "Uma vez por Cena, por 3 Rodadas, aliados Próximos ganham RD 5 contra Dano Físico e Vantagem em Testes de Resistência e Potência."),
-        A("Santuário Pacifista", 2, 6, "Zona de Paz (Próximo) até o início do seu próximo turno: inimigos que queiram agir com hostilidade contra alguém nela fazem Teste Oposto de Espírito contra você; se falharem, perdem a Ação.")
+        A("Santuário Pacifista", 2, 6, "Zona de Paz (Próximo) até o início do seu próximo turno: inimigos que queiram agir com hostilidade contra alguém nela fazem Teste Oposto de Espírito contra você; se falharem, perdem a Ação.", { ward: { attr: "espirito", vs: "espirito", hostile: true, dur: "turn", win: "A ação hostil acontece normalmente.", lose: "A vontade de lutar some: perde a Ação.", text: "Zona de Paz em alcance Próximo." } })
       ],
       5: [A("Controle Mestre", 3, 8, "Afeta todos em alcance Distante (inimigos resistem com Espírito): Fugir (inimigos Confusos, recuam sem atacar), Lutar (aliados curam 1 Condição, recuperam 20 de Determinação e o próximo ataque aumenta o Dado de Dano em um passo) ou Proteger (o inimigo mais forte passa a defender você ou um aliado por 1 Rodada).")]
     }

@@ -1,4 +1,5 @@
 import { SYSTEM_ID } from "../config.mjs";
+import { wardTurnStart } from "../rolls/wards.mjs";
 
 export class JLUActor extends Actor {
   get isHero() { return this.type === "hero"; }
@@ -160,6 +161,7 @@ export class JLUActor extends Actor {
         msgs.push(`${this.name} não tem Determinação para manter o construto: ele se desfaz.`);
       }
     }
+    msgs.push(...await wardTurnStart(this));
     for (const b of this.system.buffs ?? []) if (b.regen) msgs.push(`${this.name} recupera ${await this.heal(Number(b.regen) || 0)} (Regeneração).`);
     if (msgs.length) ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor: this }), content: `<div class="jlu-card"><p>${msgs.join("</p><p>")}</p></div>` });
   }

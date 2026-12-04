@@ -287,7 +287,7 @@ export default [
     grades: {
       1: [
         A("Sexto Sentido", "passiva", null, "Percebe espíritos, entidades astrais e seres intangíveis/invisíveis sobrenaturais em alcance Próximo; Vantagem para detectar possessões e presenças sobrenaturais."),
-        A("Elo Espiritual", 1, 1, "Projeta-se em alvo Próximo e vivencia seus sentidos (sem controlá-lo); você tem Desvantagem nos seus Testes enquanto ativo. Alvo desconfiado faz Teste Difícil de Espírito para perceber e pode expulsá-lo com Teste Oposto. Termina se o alvo mudar de Local ou se você ficar K.O./Atordoado.")
+        A("Elo Espiritual", 1, 1, "Projeta-se em alvo Próximo e vivencia seus sentidos (sem controlá-lo); você tem Desvantagem nos seus Testes enquanto ativo. Alvo desconfiado faz Teste Difícil de Espírito para perceber e pode expulsá-lo com Teste Oposto. Termina se o alvo mudar de Local ou se você ficar K.O./Atordoado.", { ward: { attr: ["espirito", "mente"], vs: "espirito", needTarget: true, disadvantage: true, endOnStun: true, endOnWin: true, check: { attr: "espirito", tension: "dificil", label: "Perceber o elo (Teste Difícil de Espírito)", win: "Com sucesso, sente a presença e pode tentar expulsá-la nos Turnos seguintes." }, action: "Expulsar (1 Ação)", win: "Expulsa o intruso, que não pode reentrar neste alvo pelo resto da Cena.", lose: "Não consegue expulsar o intruso.", text: "Vivencia os sentidos do alvo, sem controlá-lo. Termina se o alvo mudar de Local." } })
       ],
       2: [
         A("Impulso Empático", 1, 2, "Com Elo ativo, transmite uma emoção simples: o alvo faz Teste Desafiador de Espírito ou tem Desvantagem no próximo Teste contrário à emoção.", { test: { tension: "desafiador", vs: "espirito" } }),

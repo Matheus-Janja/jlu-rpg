@@ -12,6 +12,7 @@ import { EditorPanel } from "./apps/editor-panel.mjs";
 import { rollTest, applyQuase } from "./rolls/dice.mjs";
 import { performAttack, onAttackButton, onAbilityTestButton, unarmedAttack, weaponAttack, threatAttack, abilityTest, opposedTest } from "./rolls/combat.mjs";
 import { useAbility } from "./rolls/abilities.mjs";
+import { onWardButton } from "./rolls/wards.mjs";
 import { recover, inspire, tactics, usePlotPoint, rollCrisis, endScene, newEdition, interlude, editorState, setEditorState, DEFAULT_EDITOR_STATE } from "./rolls/actions.mjs";
 
 let editorPanel = null;
@@ -119,6 +120,7 @@ async function onSocket(msg) {
     case "clearCondition": return actor?.clearCondition(msg.n ?? 1);
     case "heal": return actor?.heal(msg.n ?? 0);
     case "buff": return actor?.addBuff(msg.buff);
+    case "removeBuff": return actor?.removeBuffs(b => b.id === msg.id);
     case "editorState": return game.settings.set(SYSTEM_ID, "editorState", foundry.utils.mergeObject(editorState(), msg.patch));
   }
 }
@@ -132,6 +134,7 @@ Hooks.on("renderChatMessageHTML", (message, html) => {
     try {
       if (action === "quase") await applyQuase(message);
       else if (action === "testApply") await onAbilityTestButton(message, btn);
+      else if (action.startsWith("ward")) await onWardButton(message, action);
       else await onAttackButton(message, action, btn);
     } finally { btn.disabled = false; }
   }));
