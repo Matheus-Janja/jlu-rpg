@@ -228,3 +228,9 @@
 .jlu-dialog.construct .construct-trait input:disabled + b { opacity: .5; }
 .jlu-card .breakdown { color: #555; margin-top: -2px; }
 .jlu-card .breakdown .dim { color: #999; }
+
+/* Melhorias de habilidade (ex.: Disparo Potente melhora o Disparo Básico) */
+.jlu .abilities li.ability.enhancement { margin-left: 1.4em; border-left: 2px solid var(--jlu-accent, #c9a227); padding-left: 0.4em; }
+.jlu .tag.enhance { font-style: italic; }
+.jlu-dialog.enhance .enhance-opt { display: block; margin: 0.4em 0; }
+.jlu-dialog.enhance .enhance-opt .desc { font-size: 0.85em; margin-left: 1.6em; opacity: 0.85; }

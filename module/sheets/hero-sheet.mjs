@@ -5,6 +5,7 @@ import { heroProfile } from "../data/models.mjs";
 import { rollTest } from "../rolls/dice.mjs";
 import { unarmedAttack, weaponAttack, opposedTest } from "../rolls/combat.mjs";
 import { useAbility, itemToChat, baseCost } from "../rolls/abilities.mjs";
+import { enhancementsOf, baseOf } from "../rules/enhance.mjs";
 import { recover, inspire, tactics, usePlotPoint, interlude } from "../rolls/actions.mjs";
 
 const { HandlebarsApplicationMixin, DialogV2 } = foundry.applications.api;
@@ -21,8 +22,24 @@ export function abilityView(item, ab, idx) {
     cost: cost || "", costNote: note, description: ab.description ?? "",
     passive: ab.activation === "passive" || ab.frequency === "passiva" || ab.frequency === "sempre",
     attack: !!auto.attack, test: !!auto.test, automated: !!Object.keys(auto).length,
-    technique: !!ab.technique, upgrade: !!auto.upgrade
+    technique: !!ab.technique, upgrade: !!auto.upgrade,
+    // Melhorias de outra habilidade do mesmo Poder
+    enhances: item.type === "power" && auto.enhance ? baseOf(item, ab)?.name ?? "" : "",
+    enhancesId: item.type === "power" ? auto.enhance ?? "" : "",
+    enhancedBy: item.type === "power" && !auto.enhance ? enhancementsOf(item, ab).map(e => e.name).join(", ") : ""
   };
+}
+
+/** Coloca cada melhoria logo depois da habilidade base que ela melhora. */
+export function groupEnhancements(views) {
+  const out = views.filter(v => !v.enhancesId || !views.some(b => b.id === v.enhancesId));
+  for (const v of views) {
+    if (!v.enhancesId || out.includes(v)) continue;
+    let i = out.findIndex(b => b.id === v.enhancesId);
+    while (out[i + 1]?.enhancesId === v.enhancesId) i++;
+    out.splice(i + 1, 0, v);
+  }
+  return out;
 }
 
 export class HeroSheet extends HandlebarsApplicationMixin(foundry.applications.sheets.ActorSheetV2) {
@@ -122,7 +139,7 @@ export class HeroSheet extends HandlebarsApplicationMixin(foundry.applications.s
       cat, label,
       powers: powers.filter(p => p.system.category === cat).map(p => {
         const sel = p.system.techniques || !!p.system.meta?.upgrades;
-        const abilities = (p.system.abilities ?? []).map((ab, i) => ({ ...abilityView(p, ab, i), active: abilityActive(p, ab), selectable: sel && (ab.technique || ab.auto?.upgrade), selected: (p.system.selected ?? []).includes(ab.id) }));
+        const abilities = groupEnhancements((p.system.abilities ?? []).map((ab, i) => ({ ...abilityView(p, ab, i), active: abilityActive(p, ab), selectable: sel && (ab.technique || ab.auto?.upgrade), selected: (p.system.selected ?? []).includes(ab.id) })));
         return {
           id: p.id, name: p.name, img: p.img, grade: p.system.grade, cap: powerGradeCap(profile, p), cost: powerCost(profile, p),
           inKit: inKit(origin, p), granted: p.system.granted, freeGrades: p.system.freeGrades, selectable: sel,

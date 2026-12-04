@@ -18,14 +18,15 @@
     </div>
     <ul class="abilities">
       {{#each abilities}}
-      <li class="ability {{#if passive}}passive{{/if}} {{#unless active}}inactive{{/unless}}" data-drag-ability data-item-id="{{../id}}" data-ability-id="{{id}}">
+      <li class="ability {{#if passive}}passive{{/if}} {{#if enhances}}enhancement{{/if}} {{#unless active}}inactive{{/unless}}" data-drag-ability data-item-id="{{../id}}" data-ability-id="{{id}}">
         {{#if selectable}}<input type="checkbox" data-action="toggleSelect" data-ability-id="{{id}}" {{#if selected}}checked{{/if}} title="{{#if technique}}Técnica escolhida{{else}}Melhoria escolhida{{/if}}">{{/if}}
         <span class="g">G{{grade}}</span>
         <span class="name">{{name}}</span>
         <span class="meta">{{activation}}{{#if cost}} · {{cost}} Det.{{/if}}{{#if costNote}} · {{costNote}}{{/if}}</span>
         {{#if attack}}<i class="fa-solid fa-crosshairs auto" title="Ataque automatizado"></i>{{/if}}
         {{#if test}}<i class="fa-solid fa-scale-balanced auto" title="Teste automatizado"></i>{{/if}}
-        {{#unless passive}}{{#if active}}<button type="button" data-action="useAbility" data-item-id="{{../id}}" data-ability-id="{{id}}">Usar</button>{{/if}}{{/unless}}
+        {{#if enhancedBy}}<span class="tag" title="Melhorias do seu Grau: {{enhancedBy}}">+ {{enhancedBy}}</span>{{/if}}
+        {{#if enhances}}<span class="tag enhance" title="Esta habilidade melhora {{enhances}}: escolha-a ao usar {{enhances}}">melhora {{enhances}}</span>{{else}}{{#unless passive}}{{#if active}}<button type="button" data-action="useAbility" data-item-id="{{../id}}" data-ability-id="{{id}}">Usar</button>{{/if}}{{/unless}}{{/if}}
         <details><summary></summary><div class="desc">{{{description}}}</div></details>
       </li>
       {{/each}}

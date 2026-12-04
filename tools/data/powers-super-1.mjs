@@ -84,7 +84,7 @@ export default [
         A("Barreira Sônica", "reacao", 2, "Ao ser alvo de um Ataque à Distância, faz um Bloqueio com bônus igual ao Grau +1.", { block: "@g+1" }),
         A("Impulso Sônico", "livre", 2, "Move-se 1 distância adicional como parte da Ação de Movimento deste turno.")
       ],
-      3: [A("Canhão Sônico", 1, 4, "Neste turno o Impacto Sônico alcança Distante; alvos Adjacentes ou Próximos atingidos fazem Teste Oposto de Resistência contra sua Potência ou são empurrados 1 distância.", { attack: { range: "distante", type: "energetico", attr: "@dmgAttr", save: { attr: "potencia", vs: "resistencia", note: "Se estiver Adjacente ou Próximo: empurrado 1 distância." } } })],
+      3: [A("Canhão Sônico", 1, 4, "Neste turno o Impacto Sônico alcança Distante; alvos Adjacentes ou Próximos atingidos fazem Teste Oposto de Resistência contra sua Potência ou são empurrados 1 distância.", { enhance: "impacto-sonico", attack: { range: "distante", save: { attr: "potencia", note: "Se estiver Adjacente ou Próximo: empurrado 1 distância." } } })],
       4: [A("Pulso Disruptivo", 1, 6, "Desativa dispositivos tecnológicos não militares em alcance Próximo por uma Cena. Robôs/Exoesqueletos fazem Teste Oposto de Mente contra seu Espírito ou perdem as habilidades tecnológicas por 1 Rodada.", { test: { attr: "espirito", vs: "mente" } })],
       5: [A("Som da Morte", 1, 8, "Todas as criaturas no Local (aliados inclusive) fazem Teste Oposto de Espírito contra sua Potência; quem falhar sofre Dano e fica Atordoado por 2 Rodadas.", { test: { attr: "potencia", vs: "espirito", status: ["atordoado"], damage: "1d@dd+@attr.@dmgAttr", area: true } })]
     }
@@ -148,7 +148,7 @@ export default [
         A("Plataformas Móveis", 1, 6, "Caminha no ar: Voo Grau 1 até o fim da Cena.", { grant: { power: "voo", grade: 1 }, dur: "scene" })
       ],
       5: [
-        A("Campo Supremo", 2, 8, "Campo quase impenetrável por 1 Rodada (mantém pagando 8 por Rodada), além dos benefícios da Geração de Campo: imune a Páginas Duplas de Ataques; se fosse marcar uma Condição por um Ataque, pode destruir o campo em vez disso. Escolha um tipo de Dano: ataques desse tipo que superem o campo causam metade do Dano.", { mods: { defense: "@g", rd: "@g" }, dur: "round" }),
+        A("Campo Supremo", 2, 8, "Campo quase impenetrável por 1 Rodada (mantém pagando 8 por Rodada), além dos benefícios da Geração de Campo: imune a Páginas Duplas de Ataques; se fosse marcar uma Condição por um Ataque, pode destruir o campo em vez disso. Escolha um tipo de Dano: ataques desse tipo que superem o campo causam metade do Dano.", { enhance: "geracao-de-campo", replaceCost: true }),
         A("Protetor da Cidade", 3, 8, "Campo que cobre uma cidade inteira por 1 Rodada (mantém pagando 8 por Rodada): impede ataques ou efeitos que reduziriam o Nível de Integridade.")
       ]
     }

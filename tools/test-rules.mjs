@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import { deriveHero, paxBreakdown, validateHero, inKit, powerCost, powerGradeCap, classify, multiAttackPenalty, conditionLabels, attributeCost } from "../module/rules/calc.mjs";
 import { evaluate, substitute } from "../module/rules/formula.mjs";
 import { stepDie } from "../module/rules/tiers.mjs";
+import { enhancementsOf, enhancedAbility } from "../module/rules/enhance.mjs";
 import origins from "./data/origins.mjs";
 import archetypes from "./data/archetypes.mjs";
 import martial from "./data/powers-martial.mjs";
@@ -193,6 +194,61 @@ test("modificadores com chaves aninhadas (como o Foundry guarda)", () => {
   assert.equal(b.attributes.resistencia, a.attributes.resistencia);
   assert.equal(b.attributes.mente, 5);
   assert.equal(b.determinationMax, a.determinationMax);
+});
+
+test("melhorias apontam para uma habilidade base de Grau menor do mesmo Poder", () => {
+  let count = 0;
+  for (const p of POWERS) for (const ab of p.system.abilities) {
+    if (!ab.auto?.enhance) continue;
+    count++;
+    const base = p.system.abilities.find(x => x.id === ab.auto.enhance);
+    assert.ok(base, `${p.name}: ${ab.name} → ${ab.auto.enhance} não existe`);
+    assert.ok(base.grade < ab.grade, `${p.name}: ${ab.name} deve ter Grau maior que ${base.name}`);
+    assert.ok(!base.auto?.enhance, `${p.name}: ${base.name} não pode ser também uma melhoria`);
+  }
+  assert.ok(count >= 15, `melhorias: ${count}`);
+});
+
+test("Disparo Energético: o Disparo Básico ganha as versões do Grau", () => {
+  const g1 = P("disparo-energetico", 1);
+  const base = g1.system.abilities.find(a => a.id === "disparo-basico");
+  assert.equal(enhancementsOf(g1, base).length, 0);
+  const g3 = P("disparo-energetico", 3);
+  const b3 = g3.system.abilities.find(a => a.id === "disparo-basico");
+  assert.deepEqual(enhancementsOf(g3, b3).map(a => a.id), ["disparo-brutamonte", "disparo-potente", "disparo-focado"]);
+  const basic = enhancedAbility(g3, b3, []);
+  assert.equal(basic.cost, 1);
+  assert.equal(basic.ability.auto.attack.dice, undefined);
+  const pot = enhancedAbility(g3, b3, ["disparo-potente"]);
+  assert.equal(pot.cost, 4);
+  assert.equal(pot.activation, "2");
+  assert.equal(pot.ability.auto.attack.dice, 1);
+  assert.equal(pot.ability.auto.attack.atk, "1+@g");
+  assert.equal(pot.ability.auto.attack.range, "proximo");
+  const combo = enhancedAbility(g3, b3, ["disparo-brutamonte", "disparo-focado"]);
+  assert.equal(combo.cost, 6);
+  assert.equal(combo.ability.auto.attack.range, "afastado");
+  assert.equal(combo.ability.auto.attack.save.vs, "resistencia");
+  assert.equal(combo.ability.name, "Disparo Básico (Disparo Brutamonte, Disparo Focado)");
+  assert.equal(b3.auto.attack.range, "proximo", "a base original não é alterada");
+});
+
+test("melhorias que somam custo e melhorias passivas", () => {
+  const sonic = P("ataque-supersonico", 3);
+  const imp = sonic.system.abilities.find(a => a.id === "impacto-sonico");
+  const can = enhancedAbility(sonic, imp, ["canhao-sonico"]);
+  assert.equal(can.cost, 5);
+  assert.equal(can.activation, "3");
+  assert.equal(can.ability.auto.attack.range, "distante");
+  assert.equal(can.ability.auto.attack.save.attr, "potencia");
+  assert.equal(can.ability.auto.attack.save.vs, "resistencia");
+  const intang = P("intangibilidade", 4);
+  const fase = intang.system.abilities.find(a => a.id === "fase-vibracional");
+  const r = enhancedAbility(intang, fase, []);
+  assert.equal(r.ability.auto.dur, "scene");
+  assert.equal(r.ability.auto.mods["rd.energetico"], "@g");
+  assert.deepEqual(r.applied.map(a => a.id), ["resiliencia-astral"]);
+  assert.equal(enhancedAbility(P("intangibilidade", 1), fase, []).ability.auto.dur, "round");
 });
 
 console.log(`\n${n} testes passaram.`);

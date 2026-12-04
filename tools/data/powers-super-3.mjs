@@ -11,7 +11,7 @@ export default [
         A("Massa Condensada", "passiva", null, "Encolhido, seus ataques corpo a corpo mantêm o Dano normal e ignoram RD igual ao Grau +1.", { conditional: "Encolhido", ignoreRD: "@g+1" })
       ],
       2: [
-        A("Escala de Inseto", "passiva", null, "Pode encolher ao tamanho de uma mosca ou formiga: quase indetectável a olho nu; viaja nas roupas de outros sem teste."),
+        A("Escala de Inseto", "passiva", null, "Pode encolher ao tamanho de uma mosca ou formiga: quase indetectável a olho nu; viaja nas roupas de outros sem teste.", { enhance: "contracao-biometrica" }),
         A("Efeito Estilingue", 1, 2, "Salta encolhido e cresce no impacto: ataque corpo a corpo com o Dado de Dano um passo acima; Página Dupla deixa o alvo Caído.", { attack: { melee: true, unarmed: true, type: "fisico", attr: "potencia", step: 1, onCritStatus: ["caido"] } })
       ],
       3: [A("Escala Microscópica", 1, 4, "Tamanho de um ácaro: Invisível a olho nu, entra em frestas de máquinas, fechaduras, bombas e armaduras; Vantagem em Precisão para interagir com máquinas.", { selfStatus: ["invisivel"] })],
@@ -28,7 +28,7 @@ export default [
         A("Tudo Pode Ser Cortado", 1, 1, "Ao acertar com garras/presas: Teste Oposto de Potência contra a Resistência do alvo; se vencer, ele fica Envolto (sangramento) por 1 Rodada.", { test: { attr: "potencia", vs: "resistencia", status: ["envolto"] } })
       ],
       2: [A("Fúria Feral", 1, 2, "A penalidade de ataques múltiplos passa a ser –4 até o fim da Cena.", { map: { unarmed: 4 }, dur: "scene" })],
-      3: [A("Rasgar Armadura", "passiva", null, "Ataques com armas naturais ignoram RD igual ao Grau.", { ignoreRD: "@g", appliesTo: "unarmed" })],
+      3: [A("Rasgar Armadura", "passiva", null, "Ataques com armas naturais ignoram RD igual ao Grau.", { enhance: "armas-naturais", ignoreRD: "@g", appliesTo: "unarmed" })],
       4: [
         A("Armas Adaptáveis", 1, 6, "Pela Cena: Garras Inquebráveis (rasgam qualquer material) ou Presas Dilaceradoras (destrói barreiras físicas não mágicas como uma Ação)."),
         A("Garras Elementais", "passiva", null, "Escolha Fogo, Gelo ou Eletricidade: ataques causam esse Dano e, em Página Dupla, aplicam Queimado, Congelado ou Atordoado.")
@@ -105,7 +105,7 @@ export default [
         A("Era uma Ilusão!", "reacao", 4, "Uma vez por Edição, um Ataque contra você atinge uma ilusão: efeitos anulados e você reaparece Próximo do atacante.", { negate: true })
       ],
       4: [
-        A("Dano Psicossomático", "passiva", null, "O Fantasma Agressivo soma Mente ou Espírito ao Dano Psíquico e ignora RD (exceto psíquica)."),
+        A("Dano Psicossomático", "passiva", null, "O Fantasma Agressivo soma Mente ou Espírito ao Dano Psíquico e ignora RD (exceto psíquica).", { enhance: "fantasma-agressivo", test: { damage: "1d@dd+max(@attr.mente,@attr.espirito)", type: "psiquico", ignoreRD: "base" } }),
         A("Exército de Reflexos", 3, 6, "Inimigos Próximos que ataquem você ou aliados protegidos fazem Teste de Mente (Tensão Difícil do Tier) ou atingem um clone. Manter: 3 de Determinação por Rodada; dissipa se você sofrer Dano.")
       ],
       5: [A("Sobreposição de Realidade", 3, 8, "Uma vez por Cena, a ilusão se torna sólida: cria um objeto inanimado gigante ou aplica um Status a todos os inimigos de Tier inferior ao seu no Local.")]
@@ -116,9 +116,9 @@ export default [
     desc: "Vibra as moléculas para atravessar matéria sólida como um fantasma.",
     grades: {
       1: [A("Fase Vibracional", 1, 1, "Até o início do seu próximo turno: metade do Dano Físico de fontes mundanas, atravessa objetos sólidos, não interage fisicamente. Energia, magia e psíquico afetam normalmente.", { dur: "round", halfDamage: ["fisico"] })],
-      2: [A("Intangibilidade Sustentada", 1, 2, "A intangibilidade dura Grau Rodadas, pagando apenas na ativação.", { halfDamage: ["fisico"], durRounds: "@g" })],
-      3: [A("Interação Fantasma", 1, 4, "Intangível, uma vez por Rodada faz um ataque corpo a corpo ou interage com um objeto sem encerrar a intangibilidade.")],
-      4: [A("Resiliência Astral", "passiva", null, "Intangível, recebe RD igual ao Grau contra ataques não físicos; a intangibilidade passa a durar a Cena inteira.")],
+      2: [A("Intangibilidade Sustentada", 1, 2, "A intangibilidade dura Grau Rodadas, pagando apenas na ativação.", { enhance: "fase-vibracional", replaceCost: true, durRounds: "@g" })],
+      3: [A("Interação Fantasma", 1, 4, "Intangível, uma vez por Rodada faz um ataque corpo a corpo ou interage com um objeto sem encerrar a intangibilidade.", { enhance: "fase-vibracional" })],
+      4: [A("Resiliência Astral", "passiva", null, "Intangível, recebe RD igual ao Grau contra ataques não físicos; a intangibilidade passa a durar a Cena inteira.", { enhance: "fase-vibracional", dur: "scene", mods: { "rd.energetico": "@g", "rd.elemental": "@g", "rd.magico": "@g", "rd.psiquico": "@g" } })],
       5: [A("Domínio Astral", 1, 8, "Ao ativar: Toque Fantasma (aliados voluntários iguais à metade do Espírito ficam intangíveis pela Cena) ou Ataque Faseado (uma vez por Cena, ataque corpo a corpo que ignora RD e armadura e causa o dobro do Dano rolado).", { attack: { melee: true, type: "fisico", attr: "potencia", ignoreRD: "all", damageMult: 2 } })]
     }
   }),
@@ -151,7 +151,7 @@ export default [
       2: [A("Lâminas se Partem", "reacao", 2, "Se um ataque com arma corpo a corpo errar você por 10 ou mais, a arma se quebra (não afeta Artefatos).")],
       3: [A("Imunidade Parcial", "passiva", null, "Escolha um tipo de Dano: ataques desse tipo causam metade do Dano.", { resist: "@immuneType" })],
       4: [A("Corpo Fechado", "2 ações (reação)", 6, "Ao ativar um Bloqueio, seus efeitos duram até o começo do seu próximo turno.")],
-      5: [A("Intocável", "passiva", null, "Imune ao tipo escolhido na Imunidade Parcial; ou, alternativamente, escolha outro tipo (Físico, Energético, Mágico ou Psíquico) para sofrer metade do Dano.", { immuneDamage: "@immuneType" })]
+      5: [A("Intocável", "passiva", null, "Imune ao tipo escolhido na Imunidade Parcial; ou, alternativamente, escolha outro tipo (Físico, Energético, Mágico ou Psíquico) para sofrer metade do Dano.", { enhance: "imunidade-parcial", immuneDamage: "@immuneType" })]
     }
   }),
 
@@ -196,7 +196,7 @@ export default [
       ],
       3: [
         A("Golpe de Fricção Atômica", 1, 4, "Ataque corpo a corpo que ignora Armadura e RD física; Página Dupla: Atordoado por 1 Rodada.", { attack: { melee: true, type: "fisico", attr: "potencia", ignoreRD: "all", onCritStatus: ["atordoado"] } }),
-        A("Deslocamento Molecular", 1, 4, "Com Deslocamento Intangível ativo, fica invisível para sensores, miras, radares e câmeras.")
+        A("Deslocamento Molecular", 1, 4, "Com Deslocamento Intangível ativo, fica invisível para sensores, miras, radares e câmeras.", { enhance: "deslocamento-intangivel" })
       ],
       4: [
         A("Compartilhamento de Massa", 1, 6, "Concede Deslocamento Intangível a alvos voluntários Próximos iguais ao seu Espírito."),

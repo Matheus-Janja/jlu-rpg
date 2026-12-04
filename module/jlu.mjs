@@ -11,7 +11,7 @@ import { CharacterCreator } from "./apps/chargen.mjs";
 import { EditorPanel } from "./apps/editor-panel.mjs";
 import { rollTest, applyQuase } from "./rolls/dice.mjs";
 import { performAttack, onAttackButton, onAbilityTestButton, unarmedAttack, weaponAttack, threatAttack, abilityTest, opposedTest } from "./rolls/combat.mjs";
-import { useAbility } from "./rolls/abilities.mjs";
+import { useAbility, migratePowers } from "./rolls/abilities.mjs";
 import { onWardButton } from "./rolls/wards.mjs";
 import { recover, inspire, tactics, usePlotPoint, rollCrisis, endScene, newEdition, interlude, editorState, setEditorState, DEFAULT_EDITOR_STATE } from "./rolls/actions.mjs";
 
@@ -42,6 +42,7 @@ Hooks.once("init", () => {
   DSC.unregisterSheet(Item, "core", foundry.appv1.sheets.ItemSheet);
   DSC.registerSheet(Item, SYSTEM_ID, JLUItemSheet, { makeDefault: true, label: "JLU.SheetItem" });
 
+  game.settings.register(SYSTEM_ID, "dataVersion", { scope: "world", config: false, type: String, default: "" });
   game.settings.register(SYSTEM_ID, "editorState", {
     scope: "world", config: false, type: Object, default: DEFAULT_EDITOR_STATE,
     onChange: () => editorPanel?.rendered && editorPanel.render()
@@ -95,8 +96,22 @@ Hooks.once("init", () => {
   ]);
 });
 
-Hooks.once("ready", () => {
+Hooks.once("ready", async () => {
   game.socket.on(`system.${SYSTEM_ID}`, onSocket);
+  // Após atualizar o sistema, o Editor (GM) atualiza os Poderes embutidos nas fichas com o compêndio
+  if (game.user.isGM && game.users.activeGM?.isSelf) {
+    const version = game.system.version;
+    if (game.settings.get(SYSTEM_ID, "dataVersion") !== version) {
+      try {
+        const n = await migratePowers();
+        if (n) ui.notifications.info(`JLU: ${n} Poder(es) nas fichas foram atualizados com a versão ${version} do compêndio.`);
+        await game.settings.set(SYSTEM_ID, "dataVersion", version);
+      } catch (err) {
+        console.error(err);
+        ui.notifications.error(`JLU: falha ao atualizar os Poderes das fichas (${err.message}).`);
+      }
+    }
+  }
 });
 
 /** Operações que exigem permissão do Editor (GM). */

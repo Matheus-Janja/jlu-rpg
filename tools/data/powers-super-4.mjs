@@ -200,11 +200,11 @@ export default [
     grades: {
       1: [A("Dado do Destino", "passiva", null, "No começo da Edição, role 1d20 e guarde: até o fim da Edição, pode substituir qualquer rolagem do jogo por ele (gasta ao usar).", { destinyDice: 1 })],
       2: [
-        A("Encruzilhada do Destino", "passiva", null, "Passa a ter 2 Dados do Destino.", { destinyDice: 2 }),
+        A("Encruzilhada do Destino", "passiva", null, "Passa a ter 2 Dados do Destino.", { enhance: "dado-do-destino", destinyDice: 2 }),
         A("Visão Guiada", "livre", 2, "Uma vez por Cena, a qualquer momento, um aliado recebe Vantagem na próxima jogada.")
       ],
       3: [
-        A("Tríplice Destino", "passiva", null, "Passa a ter 3 Dados do Destino.", { destinyDice: 3 }),
+        A("Tríplice Destino", "passiva", null, "Passa a ter 3 Dados do Destino.", { enhance: "dado-do-destino", destinyDice: 3 }),
         A("Visão da Catástrofe", "reacao", 4, "Ao falhar em uma Ação Heroica de resgate direto de pessoas, refaz o Teste e fica com o segundo resultado.")
       ],
       4: [A("Vislumbre da Morte", "reacao", 6, "Uma vez por Edição, ao ir marcar K.O., anula o golpe.", { negate: true })],
@@ -225,7 +225,7 @@ export default [
         A("Arranque Veloz", 1, 2, "Teste Oposto de Agilidade contra Agilidade ou Potência do alvo: arranca um item das mãos dele (Desvantagem contra Artefatos) ou resgata um refém Próximo.", { test: { attr: "agilidade", vs: "agilidade" } })
       ],
       3: [
-        A("Corro Mais Rápido que a Gravidade!", "passiva", null, "Usando a Disparada, corre por paredes e sobre líquidos, terminando em terreno sólido."),
+        A("Corro Mais Rápido que a Gravidade!", "passiva", null, "Usando a Disparada, corre por paredes e sobre líquidos, terminando em terreno sólido.", { enhance: "disparada" }),
         A("Impacto de Momentum", 1, 4, "Corre até inimigo Próximo e faz ataque corpo a corpo com o Dado de Dano um passo acima. Escalonamento G3: cada movimento atravessa 2 Zonas.", { attack: { melee: true, type: "fisico", attr: "potencia", step: 1 } })
       ],
       4: [

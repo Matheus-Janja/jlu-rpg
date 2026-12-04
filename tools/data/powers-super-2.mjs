@@ -36,10 +36,10 @@ export default [
     choices: DMG_ATTR,
     grades: {
       1: [A("Disparo Básico", 1, 1, "Ataque à Distância contra alvo Adjacente ou Próximo; Ataque e Dano recebem bônus de 1 + Grau.", { attack: { range: "proximo", type: "energetico", attr: "@dmgAttr", atk: "1+@g", dmg: "1+@g", noAdjacentPenalty: true, key: "disparo" } })],
-      2: [A("Disparo Brutamonte", 1, 2, "Ao acertar um Disparo Básico, o alvo faz Teste Oposto de Resistência contra sua Potência/Espírito; se falhar, é empurrado 1 distância.", { attack: { range: "proximo", type: "energetico", attr: "@dmgAttr", atk: "1+@g", dmg: "1+@g", save: { attr: "@dmgAttr", vs: "resistencia", note: "Empurrado 1 distância." } } })],
+      2: [A("Disparo Brutamonte", 1, 2, "Ao acertar um Disparo Básico, o alvo faz Teste Oposto de Resistência contra sua Potência/Espírito; se falhar, é empurrado 1 distância.", { enhance: "disparo-basico", replaceCost: true, attack: { save: { attr: "@dmgAttr", vs: "resistencia", note: "Empurrado 1 distância." } } })],
       3: [
-        A("Disparo Potente", 2, 4, "Disparo com +1 Dado de Dano.", { attack: { range: "proximo", type: "energetico", attr: "@dmgAttr", atk: "1+@g", dmg: "1+@g", dice: 1 } }),
-        A("Disparo Focado", 1, 4, "O Disparo alcança uma distância a mais.", { attack: { range: "afastado", type: "energetico", attr: "@dmgAttr", atk: "1+@g", dmg: "1+@g" } })
+        A("Disparo Potente", 2, 4, "Disparo com +1 Dado de Dano.", { enhance: "disparo-basico", replaceCost: true, attack: { dice: 1 } }),
+        A("Disparo Focado", 1, 4, "O Disparo alcança uma distância a mais.", { enhance: "disparo-basico", replaceCost: true, attack: { range: "afastado" } })
       ],
       4: [A("Múltiplos Disparos", "passiva", null, "Com Disparos, a penalidade de ataques múltiplos é –3 por ataque (–3, –6…), substituindo outros modificadores.", { map: { power: 3 } })],
       5: [A("Disparo Supremo", 3, 8, "Uma vez por Edição: atinge alvo visível em qualquer ponto do Local, +10 no Ataque, dobro dos Dados de Dano, ignora RD e bônus de Defesa ativa (Esquiva/Bloqueio). Marque uma Condição depois.", { attack: { range: "local", type: "energetico", attr: "@dmgAttr", atk: "11+@g", dmg: "1+@g", diceMult: 2, ignoreRD: "all", ignoreDodge: true, selfCondition: 1 } })]
@@ -167,7 +167,7 @@ export default [
         A("Detonação Focada", 1, 1, "Ataque à Distância contra um alvo Próximo.", { attack: { range: "proximo", type: "@dmgType", attr: "potencia" } }),
         A("Golpes Explosivos", 1, 1, "Ataque corpo a corpo; se acertar, +Grau+1 de Dano.", { attack: { melee: true, unarmed: true, type: "@dmgType", attr: "potencia", dmg: "@g+1" } })
       ],
-      2: [A("Explosão Cinética", 1, 2, "Detonação de controle: em vez de Dano, o alvo faz Teste Oposto de Potência contra sua Potência ou é arremessado 1 distância; ou mira os pés para se mover 1 distância adicional.", { test: { attr: "potencia", vs: "potencia" } })],
+      2: [A("Explosão Cinética", 1, 2, "Detonação de controle: em vez de Dano, o alvo faz Teste Oposto de Potência contra sua Potência ou é arremessado 1 distância; ou mira os pés para se mover 1 distância adicional.", { enhance: "detonacao-focada", replaceCost: true, attack: { noDamage: true, save: { attr: "potencia", vs: "potencia", note: "Arremessado 1 distância." } } })],
       3: [A("Explosão em Área", 1, 4, "Ataque contra todos os alvos (aliados e inimigos) em alcance Próximo de você.", { attack: { range: "proximo", type: "@dmgType", attr: "potencia", targets: "all", note: "Atinge aliados também." } })],
       4: [A("Implosão", 1, 6, "Ponto visível: inimigos Próximos dele fazem Teste Oposto contra sua Potência ou são puxados para Adjacente ao ponto.", { test: { attr: "potencia", vs: "potencia", area: true } })],
       5: [A("Sobrecarga Máxima", 3, 8, "Dano a todos no Local com o Dado de Dano no valor máximo; você fica Atordoado por uma Rodada e construções não reforçadas ao redor são destruídas.", { attack: { range: "local", type: "@dmgType", attr: "potencia", maxDice: true, targets: "all" }, selfStatus: ["atordoado"] })]

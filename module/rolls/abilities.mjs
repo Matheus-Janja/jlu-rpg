@@ -7,6 +7,7 @@ import { evaluate, substitute } from "../rules/formula.mjs";
 import { performAttack, abilityTest, targetActors, counterAttack } from "./combat.mjs";
 import { prepareWard, createWard } from "./wards.mjs";
 import { sceneState } from "./dice.mjs";
+import { enhancementsOf, enhancedAbility, baseOf, isPassive } from "../rules/enhance.mjs";
 
 const { DialogV2 } = foundry.applications.api;
 const GRADE_COST = { 1: 1, 2: 2, 3: 4, 4: 6, 5: 8 };
@@ -64,6 +65,25 @@ async function confirmUse(actor, { name, cost, mods, note, audience, activation,
   });
 }
 
+/** Escolha das melhorias ativadas ao usar a habilidade base. Retorna a lista de ids ou null. */
+async function enhanceDialog(item, base, options, pre, ctx) {
+  const passive = enhancementsOf(item, base).filter(isPassive);
+  const act = a => JLU.activation[a.activation] ?? a.activation;
+  const row = a => `<label class="chk enhance-opt"><input type="checkbox" name="e" value="${a.id}" ${pre.includes(a.id) ? "checked" : ""}>
+    <b>${a.name}</b> <small>(G${a.grade} · ${act(a)} · ${a.cost ?? 0} Det. ${a.auto.replaceCost ? "no lugar do custo básico" : "a mais"})</small>
+    <div class="desc">${a.description ?? ""}</div></label>`;
+  const content = `<div class="jlu-dialog enhance">
+    <p><b>${base.name}</b> <small>(${act(base)} · ${base.cost ?? 0} Det.)</small></p>
+    ${passive.length ? `<p class="hint">Sempre aplicadas: ${passive.map(a => a.name).join(", ")}.</p>` : ""}
+    <p>Melhorias do Grau ${ctx.g} que você pode aplicar neste uso:</p>
+    ${options.map(row).join("")}
+    <p class="hint">Sem nenhuma marcada, usa a versão básica. Versões que substituem o custo somam entre si.</p></div>`;
+  return DialogV2.prompt({
+    window: { title: `${item.name}: ${base.name}` }, content, rejectClose: false, position: { width: 480 },
+    ok: { label: "Continuar", callback: (ev, btn) => [...btn.form.querySelectorAll("input[name=e]:checked")].map(i => i.value) }
+  });
+}
+
 const KNOWLEDGE_LABEL = { estrategia: "Estratégia", academico: "Acadêmico", engenharia: "Engenharia", tecnologia: "Tecnologia", medicina: "Medicina", psicologia: "Psicologia" };
 
 /** Diálogo para montar um construto: escolhe até Grau características. Retorna { traits:[…], cost } ou null. */
@@ -114,6 +134,26 @@ export async function useAbility(actor, item, abilityId = null, { skipConfirm = 
   if (abilityId !== null && abilityId !== undefined && abilityId !== "") ab = findAbility(item, abilityId);
   else ab = { name: item.name, auto: item.system.auto ?? item.system.meta?.auto ?? null, description: item.system.description, activation: "1" };
   if (!ab) return ui.notifications.warn("Habilidade não encontrada.");
+
+  // Melhorias: a habilidade base é usada na versão do Grau atual (passivas sempre; ativadas à escolha).
+  // Usar a própria melhoria leva à base com ela marcada.
+  let enhanced = [];
+  if (item.type === "power") {
+    let pre = [];
+    if (ab.auto?.enhance) {
+      const b = baseOf(item, ab);
+      if (b) { if (!isPassive(ab)) pre = [ab.id]; ab = b; }
+    }
+    const options = enhancementsOf(item, ab).filter(e => !isPassive(e));
+    let chosen = pre;
+    if (options.length && !skipConfirm) {
+      chosen = await enhanceDialog(item, ab, options, pre, ctx);
+      if (!chosen) return;
+    }
+    const res = enhancedAbility(item, ab, chosen);
+    enhanced = res.applied;
+    ab = res.ability;
+  }
   const auto = ab.auto ?? {};
   const label = ab.name === item.name ? item.name : `${item.name}: ${ab.name}`;
 
@@ -150,7 +190,7 @@ export async function useAbility(actor, item, abilityId = null, { skipConfirm = 
   if (auto.selfCondition) await actor.markCondition(Number(auto.selfCondition) || 1);
   if (auto.costCondition) await actor.markCondition(1);
 
-  const notes = [];
+  const notes = enhanced.map(e => `<b>${e.name}</b>: ${String(e.description ?? "").replace(/<[^>]+>/g, " ").trim()}`);
   // Ataque
   if (auto.attack) {
     const atk = { name: label, ...auto.attack };
@@ -277,6 +317,35 @@ export async function refreshFromCompendium(item) {
   await item.update({ "system.abilities": src.system.toObject().abilities, "system.description": src.system.description, "system.meta": src.system.toObject().meta });
   ui.notifications.info(`${item.name} atualizado com a versão atual do compêndio.`);
   return true;
+}
+
+/**
+ * Atualiza os Poderes já embutidos nos atores do mundo com a versão atual do compêndio
+ * (habilidades, descrição e dados extras). Grau, escolhas e seleções são mantidos.
+ * Retorna o número de itens atualizados.
+ */
+export async function migratePowers() {
+  const pack = game.packs.get(`${SYSTEM_ID}.poderes`);
+  if (!pack) return 0;
+  const byKey = new Map((await pack.getDocuments()).map(d => [d.system.key, d.system.toObject()]));
+  const actors = [...game.actors];
+  for (const scene of game.scenes) for (const tok of scene.tokens) if (!tok.actorLink && tok.actor) actors.push(tok.actor);
+  let n = 0;
+  for (const actor of actors) {
+    const updates = [];
+    for (const item of actor.items) {
+      if (item.type !== "power") continue;
+      const src = byKey.get(item.system.key);
+      if (!src) continue;
+      if (JSON.stringify(src.abilities) === JSON.stringify(item.system.toObject().abilities)) continue;
+      updates.push({ _id: item.id, "system.abilities": src.abilities, "system.description": src.description, "system.meta": src.meta });
+    }
+    if (updates.length) {
+      await actor.updateEmbeddedDocuments("Item", updates);
+      n += updates.length;
+    }
+  }
+  return n;
 }
 
 /** Mostra o item no chat. */

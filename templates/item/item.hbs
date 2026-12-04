@@ -86,7 +86,7 @@
         {{#if grade}}<span class="g">G{{grade}}</span>{{/if}}
         <span class="name">{{name}}</span>
         <span class="meta">{{activation}}{{frequency}}{{#if cost}} · {{cost}} Det.{{/if}}{{#if costNote}} · {{costNote}}{{/if}}</span>
-        {{#if technique}}<span class="tag">Técnica</span>{{/if}}{{#if upgrade}}<span class="tag">Melhoria</span>{{/if}}
+        {{#if technique}}<span class="tag">Técnica</span>{{/if}}{{#if upgrade}}<span class="tag">Melhoria</span>{{/if}}{{#if enhances}}<span class="tag">melhora {{enhances}}</span>{{/if}}
         {{#if ../owned}}{{#unless passive}}<button type="button" data-action="useAbility" data-ability-id="{{id}}">Usar</button>{{/unless}}{{/if}}
         <div class="desc">{{{description}}}</div>
       </li>

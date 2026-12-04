@@ -50,7 +50,7 @@ export default [
       1: [A("Salto Poderoso", 1, 1, "Uma vez por Rodada, move duas categorias de Alcance com uma Ação de Movimento.")],
       2: [A("Impacto Sísmico", 1, 2, "Ao aterrissar, alvos Próximos fazem Teste Desafiador ou ficam Caídos.", { test: { tension: "desafiador", vs: "agilidade", status: ["caido"], area: true } })],
       3: [A("Ricochete", "passiva", null, "Ao saltar, ricocheteia em uma superfície e se move uma segunda vez na mesma Ação.")],
-      4: [A("Cratera de Impacto", "livre", 4, "Com Impacto Sísmico, os alvos também sofrem seu Dado de Dano.", { damageAll: "1d@dd" })],
+      4: [A("Cratera de Impacto", "livre", 4, "Com Impacto Sísmico, os alvos também sofrem seu Dado de Dano.", { enhance: "impacto-sismico", test: { damage: "1d@dd" } })],
       5: [A("Salto Suborbital", 3, 8, "Salta para qualquer Local do continente em minutos; exige Teste Difícil de Resistência na reentrada.")]
     }
   }),

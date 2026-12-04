@@ -192,7 +192,7 @@ export async function performAttack(actor, spec, ctx = {}, { skipDialog = false,
 
   const flags = {
     kind: "attack", actorUuid: actor.uuid, name: spec.name, total: atkRoll.total, natural, mode: opts.mode, lethal: opts.lethal,
-    type, ranged: !melee, ignoreRD: spec.ignoreRD === true ? true : evaluate(spec.ignoreRD ?? 0, ctx),
+    type, ranged: !melee, ignoreRD: spec.ignoreRD === true || spec.ignoreRD === "all" ? true : evaluate(spec.ignoreRD ?? 0, ctx),
     status: spec.status ?? [], onCritStatus: spec.onCritStatus ?? [], dmgSpec, targets: tlist, noTargetDamage,
     save: spec.save ?? null, weaponDamageType: spec.weapon?.damageType ?? "", ctx: { t: ctx.t, g: ctx.g ?? 0, attr: ctx.attr },
     advLabel: d20.label, penalty: opts.usePenalty ? penalty : 0, note: spec.note ?? "", atkBreakdown
@@ -420,7 +420,7 @@ export async function abilityTest(actor, test, ctx = {}, label = "Teste") {
     results.push({ uuid: ta.uuid, name: token.name ?? ta.name, win, dmg, status: win ? test.status ?? [] : [], condition: win ? Number(test.condition) || 0 : 0, note: win ? test.note ?? "" : "", applied: false });
     rows.push(detail);
   }
-  const flags = { kind: "abilityTest", actorUuid: actor.uuid, label, type: test.type ?? "fisico", results, rows };
+  const flags = { kind: "abilityTest", actorUuid: actor.uuid, label, type: test.type ?? "fisico", ignoreRD: test.ignoreRD ?? 0, results, rows };
   return ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor }), content: abilityTestCard(flags), flags: { [SYSTEM_ID]: flags } });
 }
 
@@ -443,12 +443,12 @@ export async function onAbilityTestButton(message, el) {
   if (!target.isOwner && !game.users.activeGM) return ui.notifications.warn("Nenhum Editor (GM) conectado.");
   if (target.isOwner) {
     const out = [];
-    if (r.dmg) out.push(await target.applyDamage(r.dmg, { type: f.type }));
+    if (r.dmg) out.push(await target.applyDamage(r.dmg, { type: f.type, ignoreRD: f.ignoreRD ?? 0 }));
     if (r.condition) await target.markCondition(r.condition);
     for (const s of r.status) await target.toggleStatusEffect(s, { active: true });
     if (out.length) ChatMessage.create({ content: `<div class="jlu-card"><p>${out.join("</p><p>")}</p></div>` });
   } else {
-    if (r.dmg) game.socket.emit(`system.${SYSTEM_ID}`, { op: "applyDamage", uuid: r.uuid, amount: r.dmg, opts: { type: f.type } });
+    if (r.dmg) game.socket.emit(`system.${SYSTEM_ID}`, { op: "applyDamage", uuid: r.uuid, amount: r.dmg, opts: { type: f.type, ignoreRD: f.ignoreRD ?? 0 } });
     if (r.status.length) game.socket.emit(`system.${SYSTEM_ID}`, { op: "status", uuid: r.uuid, statuses: r.status });
     if (r.condition) game.socket.emit(`system.${SYSTEM_ID}`, { op: "condition", uuid: r.uuid, n: r.condition });
   }

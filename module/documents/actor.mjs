@@ -67,7 +67,10 @@ export class JLUActor extends Actor {
    * Retorna um texto de resumo.
    */
   async applyDamage(amount, { type = "fisico", ignoreRD = 0, pd = false, lethal = false, ranged = false, raw = false } = {}) {
-    let rd = raw || ignoreRD === true ? 0 : Math.max(0, this.rdAgainst(type, { ranged }) - (Number(ignoreRD) || 0));
+    // ignoreRD: true/"all" ignora toda RD; "base" ignora a RD geral, mas não a específica do tipo (ex.: RD psíquica)
+    let rd = raw || ignoreRD === true || ignoreRD === "all" ? 0
+      : ignoreRD === "base" ? Math.max(0, this.system.derived?.rdBy?.[type] ?? 0)
+      : Math.max(0, this.rdAgainst(type, { ranged }) - (Number(ignoreRD) || 0));
     const dmg = Math.max(0, Math.floor(amount) - rd);
     const parts = [`${this.name}: ${amount} de Dano${rd ? ` − RD ${rd}` : ""} = <b>${dmg}</b>`];
     if (dmg <= 0) return parts[0] + " (nenhum efeito)";

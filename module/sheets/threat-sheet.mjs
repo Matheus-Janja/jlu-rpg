@@ -5,7 +5,7 @@ import { threatAttack, opposedTest } from "../rolls/combat.mjs";
 import { editorState, setEditorState } from "../rolls/actions.mjs";
 import { THREAT_ARCHETYPE_INFO, VILLAIN_TACTICS } from "./threat-info.mjs";
 import { fixArrayFields } from "../helpers/form.mjs";
-import { abilityView } from "./hero-sheet.mjs";
+import { abilityView, groupEnhancements } from "./hero-sheet.mjs";
 import { abilityActive } from "../rules/calc.mjs";
 import { useAbility, itemToChat } from "../rolls/abilities.mjs";
 
@@ -64,7 +64,7 @@ export class ThreatSheet extends HandlebarsApplicationMixin(foundry.applications
     });
     ctx.powerItems = a.items.filter(i => i.type === "power").sort((x, y) => x.name.localeCompare(y.name)).map(p => {
       const sel = p.system.techniques || !!p.system.meta?.upgrades;
-      const all = (p.system.abilities ?? []).map((ab, i) => ({ ...abilityView(p, ab, i), active: abilityActive(p, ab), selectable: sel && (ab.technique || ab.auto?.upgrade), selected: (p.system.selected ?? []).includes(ab.id), gradeOk: ab.grade <= p.system.grade }));
+      const all = groupEnhancements((p.system.abilities ?? []).map((ab, i) => ({ ...abilityView(p, ab, i), active: abilityActive(p, ab), selectable: sel && (ab.technique || ab.auto?.upgrade), selected: (p.system.selected ?? []).includes(ab.id), gradeOk: ab.grade <= p.system.grade })));
       const abilities = all.filter(ab => ab.gradeOk);
       return { id: p.id, name: p.name, img: p.img, grade: p.system.grade, abilities, locked: all.length - abilities.length, notes: p.system.notes };
     });
