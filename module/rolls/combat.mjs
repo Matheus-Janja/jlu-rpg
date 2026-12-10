@@ -6,7 +6,7 @@ import { DAMAGE_TYPES, stepDie, TENSIONS, TENSION_LEVELS } from "../rules/tiers.
 import { classify, multiAttackPenalty, modEntries } from "../rules/calc.mjs";
 import { evaluate, substitute, resolveAttr } from "../rules/formula.mjs";
 import { hostileCheck } from "./wards.mjs";
-import { d20Formula, rollBreakdown, naturalOf, autoDisadvantage, RESULT_LABEL, opposedRoll, sceneState, rollTest } from "./dice.mjs";
+import { d20Formula, rollBreakdown, naturalOf, autoDisadvantage, RESULT_LABEL, opposedRoll, sceneState, rollTest, tensionFor } from "./dice.mjs";
 
 const { DialogV2 } = foundry.applications.api;
 
@@ -401,12 +401,14 @@ export async function abilityTest(actor, test, ctx = {}, label = "Teste") {
     const vs = test.vs ?? attr;
     let win, detail;
     if (test.tension) {
-      const i = TENSION_LEVELS.indexOf(test.tension);
-      const tier = actor.system.tier ?? "D";
-      const tn = (TENSIONS[tier] ?? TENSIONS.D)[Math.max(0, i)];
+      // Tensão do Tier de quem usa a habilidade; no Tier S ela soma o Atributo Base do herói (mesma regra dos Testes comuns)
+      const level = TENSION_LEVELS.includes(test.tension) ? test.tension : "desafiador";
+      const heroAttr = attr ?? vs;
+      const tn = tensionFor(actor, level, heroAttr);
+      const sNote = (actor.system.tier ?? "D") === "S" ? ` (${TENSIONS.S[TENSION_LEVELS.indexOf(level)]} + ${game.i18n.localize(JLU.attributes[heroAttr] ?? heroAttr)} ${actor.system.attributes?.[heroAttr]?.value ?? 0})` : "";
       const r = await new Roll("1d20 + @v", { v: ta.system.attributes?.[vs]?.total ?? 0 }).evaluate();
       win = r.total < tn;
-      detail = `${ta.name}: ${r.total} vs Tensão ${tn}`;
+      detail = `${ta.name}: ${r.total} vs Tensão ${tn}${sNote}`;
     } else {
       const res = await opposedRoll(actor, attr ?? "mente", ta, vs, { bonusA: Number(test.bonus) || 0 });
       win = res.winner === "a";
